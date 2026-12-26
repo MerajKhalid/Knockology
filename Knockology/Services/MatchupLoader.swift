@@ -27,9 +27,11 @@ struct MatchupLoader: Sendable {
     }
     
     /// Throws if the schedule, any roster, or any team's batter stats fail. Missing pitcher stats don't stop the load.
-    func loadMatchupData() async throws -> [MatchupData] {
-        let games = try await api.fetchGames().dates.first?.games ?? []
-        let lineups = games.flatMap(Self.lineups)
+    func loadMatchupData(on day: Date = GameDay.current) async throws -> [MatchupData] {
+        let games = try await api.fetchGames(on: day).dates.first?.games ?? []
+        // A resumed game can be listed twice; the same team facing the same pitcher is one set of matchups.
+        var seen = Set<[Int]>()
+        let lineups = games.flatMap(Self.lineups).filter { seen.insert([$0.team.id, $0.pitcher.id]).inserted }
         let pitcherIds = Set(lineups.map(\.pitcher.id)).sorted()
         
         async let pitchers = try? api.fetchPitchers(ids: pitcherIds)

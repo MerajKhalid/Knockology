@@ -2,7 +2,8 @@
 import Foundation
 
 struct Matchup: Codable, Hashable, Identifiable {
-    let id = UUID()
+    /// The same after every refresh, so lists keep their place.
+    var id: String { "\(batter.id)-\(pitcher.id)" }
     let batter: Player
     let pitcher: Pitcher
     let historicalStats: HistoricalMatchup

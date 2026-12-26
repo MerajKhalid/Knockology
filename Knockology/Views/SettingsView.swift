@@ -2,6 +2,7 @@
 import SwiftUI
 
 struct SettingsView: View {
+    let dataManager: DataManager
     @AppStorage(SampleData.enabledKey) private var useSampleData = false
     @Bindable var settings: AppSettings
     @Bindable var notifications: NotificationManager
@@ -47,14 +48,14 @@ struct SettingsView: View {
                 
                 Section("Data & Cache") {
                     Button("Clear Cache") {
-                        CacheManager().clearCache()
+                        dataManager.clearCache()
                     }
                     .foregroundStyle(.red)
                     
                     HStack {
                         Text("Cache Status")
                         Spacer()
-                        if CacheManager().getCachedMatchups() != nil {
+                        if dataManager.hasCachedMatchups {
                             Text("✅ Cached")
                                 .foregroundStyle(.green)
                         } else {

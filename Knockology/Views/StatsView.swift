@@ -99,6 +99,6 @@ struct TopMatchupItem {
     let rank: Int
     
     var id: String {
-        matchup.id.uuidString
+        matchup.id
     }
 }

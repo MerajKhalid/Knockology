@@ -10,6 +10,7 @@ struct KnockologyApp: App {
     @Environment(\.scenePhase) private var scenePhase
     
     init() {
+        CacheManager.removeOldCache()
         let settings = AppSettings()
         _settings = State(initialValue: settings)
         _notifications = State(initialValue: NotificationManager(settings: settings))
@@ -52,7 +53,7 @@ struct MainTabView: View {
             }
             
             Tab("Settings", systemImage: "gear") {
-                SettingsView(settings: settings, notifications: notifications)
+                SettingsView(dataManager: dataManager, settings: settings, notifications: notifications)
             }
         }
     }

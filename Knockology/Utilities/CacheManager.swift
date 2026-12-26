@@ -1,54 +1,71 @@
 // Utilities/CacheManager.swift
 import Foundation
 
-class CacheManager {
-    private let userDefaults: UserDefaults
-    private let matchupsKey = "cached_matchups"
-    private let bullpenRankingsKey = "cached_relief_rankings"
-    /// Whole-team rankings saved by earlier versions; only ever removed.
-    private let oldRankingsKey = "cached_bullpen_rankings"
-    private let cacheTimestampKey = "cache_timestamp"
-    private let cacheExpirationInterval: TimeInterval = 300 // 5 minutes
+/// Matchups saved from an earlier download.
+struct SavedMatchups: Codable, Sendable {
+    let day: Date
+    let savedAt: Date
+    let matchups: [Matchup]
+}
+
+/// Saves downloaded data as files, so the next launch has something to show right away.
+struct CacheManager: Sendable {
+    private let directory: URL
     
-    init(userDefaults: UserDefaults = .standard) {
-        self.userDefaults = userDefaults
+    private var matchupsFile: URL { directory.appending(path: "matchups.json") }
+    private var rankingsFile: URL { directory.appending(path: "relief-rankings.json") }
+    
+    init(directory: URL = .cachesDirectory.appending(path: "Knockology")) {
+        self.directory = directory
     }
     
-    func cacheMatchups(_ matchups: [Matchup]) {
-        if let data = try? JSONEncoder().encode(matchups) {
-            userDefaults.set(data, forKey: matchupsKey)
-            userDefaults.set(Date(), forKey: cacheTimestampKey)
-        }
+    var hasMatchups: Bool {
+        FileManager.default.fileExists(atPath: matchupsFile.path())
     }
     
-    func getCachedMatchups() -> [Matchup]? {
-        guard let data = userDefaults.data(forKey: matchupsKey),
-              let matchups = try? JSONDecoder().decode([Matchup].self, from: data),
-              let timestamp = userDefaults.object(forKey: cacheTimestampKey) as? Date,
-              Date().timeIntervalSince(timestamp) < cacheExpirationInterval else {
+    /// Runs in the background, since a full day is about half a megabyte.
+    @concurrent
+    func saveMatchups(_ matchups: [Matchup], for day: Date, at savedAt: Date) async throws {
+        try write(SavedMatchups(day: day, savedAt: savedAt, matchups: matchups), to: matchupsFile)
+    }
+    
+    /// Returns nil when nothing readable is saved for that day.
+    @concurrent
+    func savedMatchups(for day: Date) async -> SavedMatchups? {
+        guard let saved = read(SavedMatchups.self, from: matchupsFile),
+              Calendar.current.isDate(saved.day, inSameDayAs: day) else {
             return nil
         }
-        return matchups
+        return saved
     }
     
-    func cacheBullpenRankings(_ rankings: [TeamBullpenRanking]) {
-        if let data = try? JSONEncoder().encode(rankings) {
-            userDefaults.set(data, forKey: bullpenRankingsKey)
+    func saveBullpenRankings(_ rankings: [TeamBullpenRanking]) {
+        try? write(rankings, to: rankingsFile)
+    }
+    
+    func bullpenRankings() -> [TeamBullpenRanking]? {
+        read([TeamBullpenRanking].self, from: rankingsFile)
+    }
+    
+    func clear() {
+        try? FileManager.default.removeItem(at: matchupsFile)
+        try? FileManager.default.removeItem(at: rankingsFile)
+    }
+    
+    /// Removes downloads that earlier versions kept in UserDefaults.
+    static func removeOldCache(from userDefaults: UserDefaults = .standard) {
+        for key in ["cached_matchups", "cached_relief_rankings", "cached_bullpen_rankings", "cache_timestamp"] {
+            userDefaults.removeObject(forKey: key)
         }
     }
     
-    func getCachedBullpenRankings() -> [TeamBullpenRanking]? {
-        guard let data = userDefaults.data(forKey: bullpenRankingsKey),
-              let rankings = try? JSONDecoder().decode([TeamBullpenRanking].self, from: data) else {
-            return nil
-        }
-        return rankings
+    private func write(_ value: some Encodable, to file: URL) throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try JSONEncoder().encode(value).write(to: file, options: .atomic)
     }
     
-    func clearCache() {
-        userDefaults.removeObject(forKey: matchupsKey)
-        userDefaults.removeObject(forKey: bullpenRankingsKey)
-        userDefaults.removeObject(forKey: oldRankingsKey)
-        userDefaults.removeObject(forKey: cacheTimestampKey)
+    private func read<Value: Decodable>(_ type: Value.Type, from file: URL) -> Value? {
+        guard let data = try? Data(contentsOf: file) else { return nil }
+        return try? JSONDecoder().decode(type, from: data)
     }
 }

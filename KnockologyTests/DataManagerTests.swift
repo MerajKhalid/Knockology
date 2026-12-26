@@ -56,8 +56,10 @@ struct DataManagerTests {
     private func makeManager(
         failing: [String] = [],
         replacing: [String: String] = [:],
-        delayedPath: String? = nil
-    ) throws -> DataManager {
+        delayedPath: String? = nil,
+        cache: CacheManager = Self.makeCache(),
+        today: Date = Self.today
+    ) -> DataManager {
         let api = StubURLProtocol.makeAPI(delayedPath: delayedPath) { request in
             let url = request.url!.absoluteString
             if failing.contains(where: url.contains) { return (404, "{}") }
@@ -65,16 +67,29 @@ struct DataManagerTests {
             guard let match = Self.responses.first(where: { url.contains($0.path) }) else { return (404, "{}") }
             return (200, match.body)
         }
-        // An empty store of its own, so tests never touch the app's cache.
-        let suite = "DataManagerTests"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defaults.removePersistentDomain(forName: suite)
-        return DataManager(api: api, cacheManager: CacheManager(userDefaults: defaults))
+        return DataManager(api: api, cacheManager: cache, today: { today })
+    }
+
+    nonisolated private static let today = Date(timeIntervalSince1970: 1_783_180_800)
+
+    /// An empty folder of its own, so tests never touch the app's cache or each other's.
+    nonisolated private static func makeCache() -> CacheManager {
+        CacheManager(directory: .temporaryDirectory.appending(path: "DataManagerTests-\(UUID().uuidString)"))
+    }
+
+    private static let saved = [Fixtures.matchup(name: "Saved Batter")]
+
+    private var scheduleRequests: Int {
+        StubURLProtocol.requestedURLs.count { $0.contains("/schedule?") }
     }
 
     private func load(_ manager: DataManager) async throws {
         manager.loadTodaysMatchups()
         #expect(manager.isLoading)
+        try await waitUntilLoaded(manager)
+    }
+
+    private func waitUntilLoaded(_ manager: DataManager) async throws {
         let deadline = Date().addingTimeInterval(10)
         while manager.isLoading {
             try #require(Date() < deadline, "Loading never finished")
@@ -87,7 +102,7 @@ struct DataManagerTests {
     }
 
     @Test func pairsEachTeamsBattersWithTheOpposingPitcher() async throws {
-        let manager = try makeManager()
+        let manager = makeManager()
         try await load(manager)
         let pairs = Set(manager.matchups.map { "\($0.batter.id)-\($0.pitcher.id)" })
         #expect(pairs == ["21-100", "11-200", "12-200"])
@@ -97,7 +112,7 @@ struct DataManagerTests {
     }
 
     @Test func fillsMatchupFromEveryResponse() async throws {
-        let manager = try makeManager()
+        let manager = makeManager()
         try await load(manager)
         let matchup = try matchup(21, in: manager)
         #expect(matchup.batter.name == "Batter 21")
@@ -116,7 +131,7 @@ struct DataManagerTests {
     }
 
     @Test func historyWithoutTotalAddsUpSeasonsForThisPitcherOnly() async throws {
-        let manager = try makeManager()
+        let manager = makeManager()
         try await load(manager)
         let history = try matchup(11, in: manager).historicalStats
         #expect(history.atBats == 10)
@@ -128,7 +143,7 @@ struct DataManagerTests {
     }
 
     @Test func missingOptionalStatsKeepTheMatchup() async throws {
-        let manager = try makeManager(failing: ["/people?personIds=100,200&"])
+        let manager = makeManager(failing: ["/people?personIds=100,200&"])
         try await load(manager)
         let withoutPitcherStats = try matchup(21, in: manager)
         #expect(withoutPitcherStats.pitcher.name == "Away Pitcher")
@@ -141,7 +156,7 @@ struct DataManagerTests {
     }
 
     @Test func batterUnknownToTheAPIIsLeftOut() async throws {
-        let manager = try makeManager(replacing: ["/people?personIds=11,12&": #"{"people":[{"id":11,"fullName":"Batter 11"}]}"#])
+        let manager = makeManager(replacing: ["/people?personIds=11,12&": #"{"people":[{"id":11,"fullName":"Batter 11"}]}"#])
         try await load(manager)
         #expect(Set(manager.matchups.map(\.batter.id)) == [21, 11])
         #expect(manager.error == nil)
@@ -149,14 +164,14 @@ struct DataManagerTests {
 
     /// One request covers a whole team, so hiding its failure would silently drop every batter.
     @Test func batterStatsFailureIsReported() async throws {
-        let manager = try makeManager(failing: ["/people?personIds=11,12&"])
+        let manager = makeManager(failing: ["/people?personIds=11,12&"])
         try await load(manager)
         #expect(manager.matchups.isEmpty)
         #expect(manager.error is MLBAPIError)
     }
 
     @Test func requestsStatsOncePerTeamAndOnceForAllPitchers() async throws {
-        let manager = try makeManager()
+        let manager = makeManager()
         try await load(manager)
         let people = StubURLProtocol.requestedURLs.filter { $0.contains("/people") }
         #expect(people.count == 3)
@@ -164,13 +179,13 @@ struct DataManagerTests {
     }
 
     @Test func batchKeepsRosterOrder() async throws {
-        let manager = try makeManager()
+        let manager = makeManager()
         try await load(manager)
         #expect(manager.matchups.map(\.batter.id) == [21, 11, 12])
     }
 
     @Test func rosterFailureIsReported() async throws {
-        let manager = try makeManager(failing: ["/teams/20/roster"])
+        let manager = makeManager(failing: ["/teams/20/roster"])
         try await load(manager)
         #expect(manager.matchups.isEmpty)
         #expect(manager.error is MLBAPIError)
@@ -178,7 +193,7 @@ struct DataManagerTests {
     }
 
     @Test func dayWithoutGamesLoadsNothing() async throws {
-        let manager = try makeManager(replacing: ["/schedule?": #"{"dates":[]}"#])
+        let manager = makeManager(replacing: ["/schedule?": #"{"dates":[]}"#])
         try await load(manager)
         #expect(manager.matchups.isEmpty)
         #expect(manager.error == nil)
@@ -186,7 +201,7 @@ struct DataManagerTests {
     }
 
     @Test func loadingAgainReplacesTheEarlierLoad() async throws {
-        let manager = try makeManager(delayedPath: "/schedule?")
+        let manager = makeManager(delayedPath: "/schedule?")
         manager.loadTodaysMatchups()
         try await Task.sleep(for: .milliseconds(100))
         try await load(manager)
@@ -195,14 +210,14 @@ struct DataManagerTests {
     }
 
     @Test func loadIfNeededKeepsRecentMatchups() async throws {
-        let manager = try makeManager()
+        let manager = makeManager()
         try await load(manager)
         manager.loadIfNeeded()
         #expect(!manager.isLoading)
     }
 
     @Test func loadIfNeededDoesNotRestartALoad() async throws {
-        let manager = try makeManager(delayedPath: "/schedule?")
+        let manager = makeManager(delayedPath: "/schedule?")
         manager.loadIfNeeded()
         try await Task.sleep(for: .milliseconds(100))
         manager.loadIfNeeded()
@@ -211,14 +226,14 @@ struct DataManagerTests {
     }
 
     @Test func loadIfNeededReplacesOldMatchups() async throws {
-        let manager = try makeManager()
+        let manager = makeManager()
         try await load(manager)
         manager.loadIfNeeded(now: Date().addingTimeInterval(AppConstants.matchupLifetime + 1))
         #expect(manager.isLoading)
     }
 
     @Test func loadIfNeededTriesAgainAfterAFailure() async throws {
-        let manager = try makeManager(failing: ["/schedule?"])
+        let manager = makeManager(failing: ["/schedule?"])
         try await load(manager)
         #expect(manager.error != nil)
         manager.loadIfNeeded()
@@ -226,13 +241,13 @@ struct DataManagerTests {
     }
 
     @Test func scorelessPitcherKeepsZeroERA() async throws {
-        let manager = try makeManager()
+        let manager = makeManager()
         try await load(manager)
         #expect(try matchup(11, in: manager).pitcher.era == 0)
     }
 
     @Test func bullpenUsesReliefPitchingEvenWhenItArrivesLast() async throws {
-        let manager = try makeManager(delayedPath: "/teams/stats?")
+        let manager = makeManager(delayedPath: "/teams/stats?")
         try await load(manager)
         let away = try #require(try matchup(21, in: manager).bullpenStats)
         #expect(away.rank == 2)
@@ -242,11 +257,108 @@ struct DataManagerTests {
     }
 
     @Test func unavailableBullpenStatsAreNeutral() async throws {
-        let manager = try makeManager(failing: ["/teams/stats?"])
+        let manager = makeManager(failing: ["/teams/stats?"])
         try await load(manager)
         let matchup = try matchup(21, in: manager)
         #expect(matchup.bullpenStats == nil)
         #expect(matchup.calculatedScore.components.bullpenScore == 50)
+    }
+
+    @Test func recentSavedMatchupsAreShownWithoutDownloading() async throws {
+        let cache = Self.makeCache()
+        let savedAt = Date().addingTimeInterval(-60)
+        try await cache.saveMatchups(Self.saved, for: Self.today, at: savedAt)
+        let manager = makeManager(cache: cache)
+        manager.loadIfNeeded()
+        try await waitUntilLoaded(manager)
+        #expect(manager.matchups.map(\.batter.name) == ["Saved Batter"])
+        #expect(manager.lastUpdated == savedAt)
+        #expect(StubURLProtocol.requestedURLs.isEmpty)
+    }
+
+    @Test func oldSavedMatchupsAreShownUntilNewOnesArrive() async throws {
+        let cache = Self.makeCache()
+        try await cache.saveMatchups(Self.saved, for: Self.today, at: Date().addingTimeInterval(-3600))
+        let manager = makeManager(delayedPath: "/schedule?", cache: cache)
+        manager.loadIfNeeded()
+        try await Task.sleep(for: .milliseconds(150))
+        #expect(manager.isLoading)
+        #expect(manager.matchups.map(\.batter.name) == ["Saved Batter"])
+        try await waitUntilLoaded(manager)
+        #expect(manager.matchups.map(\.batter.id) == [21, 11, 12])
+    }
+
+    @Test func savedMatchupsFromAnotherDayAreIgnored() async throws {
+        let cache = Self.makeCache()
+        try await cache.saveMatchups(Self.saved, for: Self.today.addingTimeInterval(-86_400), at: Date())
+        let manager = makeManager(failing: ["/schedule?"], cache: cache)
+        try await load(manager)
+        #expect(manager.matchups.isEmpty)
+        #expect(manager.error != nil)
+    }
+
+    @Test func refreshDownloadsEvenWhenSavedMatchupsAreRecent() async throws {
+        let cache = Self.makeCache()
+        try await cache.saveMatchups(Self.saved, for: Self.today, at: Date())
+        let manager = makeManager(cache: cache)
+        await manager.refresh()
+        #expect(scheduleRequests == 1)
+        #expect(manager.matchups.count == 3)
+    }
+
+    @Test func downloadedMatchupsAreSavedForTheNextLaunch() async throws {
+        let cache = Self.makeCache()
+        let first = makeManager(cache: cache)
+        #expect(!first.hasCachedMatchups)
+        try await load(first)
+        #expect(first.hasCachedMatchups)
+
+        let second = makeManager(cache: cache)
+        #expect(second.hasCachedMatchups)
+        second.loadIfNeeded()
+        try await waitUntilLoaded(second)
+        #expect(second.matchups == first.matchups)
+        #expect(scheduleRequests == 0)
+    }
+
+    @Test func failedRefreshKeepsSavedMatchups() async throws {
+        let cache = Self.makeCache()
+        try await cache.saveMatchups(Self.saved, for: Self.today, at: Date().addingTimeInterval(-3600))
+        let manager = makeManager(failing: ["/schedule?"], cache: cache)
+        manager.loadIfNeeded()
+        try await waitUntilLoaded(manager)
+        #expect(manager.matchups.count == 1)
+        #expect(manager.error is MLBAPIError)
+        #expect(manager.hasCachedMatchups)
+    }
+
+    @Test func clearingTheCacheRemovesSavedMatchups() async throws {
+        let cache = Self.makeCache()
+        let manager = makeManager(cache: cache)
+        try await load(manager)
+        manager.clearCache()
+        #expect(!manager.hasCachedMatchups)
+        #expect(await cache.savedMatchups(for: Self.today) == nil)
+        #expect(cache.bullpenRankings() == nil)
+        #expect(manager.matchups.count == 3)
+    }
+
+    @Test func savedBullpenRankingsAreUsedWhenTheRequestFails() async throws {
+        let cache = Self.makeCache()
+        try await load(makeManager(cache: cache))
+        let manager = makeManager(failing: ["/teams/stats?"], cache: cache)
+        try await load(manager)
+        #expect(try matchup(21, in: manager).bullpenStats?.rank == 2)
+    }
+
+    /// Changing ids would make the list jump and lose its place on every refresh.
+    @Test func matchupsKeepTheirIDsAfterARefresh() async throws {
+        let manager = makeManager()
+        try await load(manager)
+        let ids = manager.matchups.map(\.id)
+        await manager.refresh()
+        #expect(manager.matchups.map(\.id) == ids)
+        #expect(Set(ids).count == 3)
     }
 }
 }

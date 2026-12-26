@@ -27,6 +27,15 @@ struct LoadMeasurementTests {
               "matchups=\(matchups.count) missingPitcher=\(missingPitcher)",
               recorder.summary)
         #expect(!matchups.isEmpty)
+
+        let cache = CacheManager(directory: .temporaryDirectory.appending(path: "LoadMeasurement"))
+        let saving = clock.now
+        try await cache.saveMatchups(matchups, for: GameDay.current, at: Date())
+        let saved = clock.now
+        let restored = await cache.savedMatchups(for: GameDay.current)
+        print("MEASURED save=\(saving.duration(to: saved)) restore=\(saved.duration(to: clock.now))")
+        #expect(restored?.matchups == matchups)
+        cache.clear()
     }
 }
 

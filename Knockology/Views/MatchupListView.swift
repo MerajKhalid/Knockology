@@ -11,14 +11,19 @@ struct MatchupListView: View {
                     .padding(.horizontal)
             }
             
+            if viewModel.error != nil, !viewModel.matchups.isEmpty {
+                RefreshFailedNotice(lastUpdated: viewModel.lastUpdated)
+                    .padding(.horizontal)
+            }
+            
             // Main content
             Group {
                 let matchups = viewModel.filteredMatchups
                 
-                if viewModel.isLoading {
+                if viewModel.isLoading, viewModel.matchups.isEmpty {
                     ProgressView("Loading matchups...")
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else if let error = viewModel.error {
+                } else if let error = viewModel.error, viewModel.matchups.isEmpty {
                     ErrorView(error: error) {
                         viewModel.dataManager.loadTodaysMatchups()
                     }
