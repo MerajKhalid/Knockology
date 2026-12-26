@@ -24,9 +24,9 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		8B2D10602DF7E41900FDCED0 /* MLBTracker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MLBTracker.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		8B2D106D2DF7E41A00FDCED0 /* MLBTrackerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MLBTrackerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		8B2D10772DF7E41A00FDCED0 /* MLBTrackerUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MLBTrackerUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		8B2D10602DF7E41900FDCED0 /* MLBTrackerScoring2.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MLBTrackerScoring2.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8B2D106D2DF7E41A00FDCED0 /* MLBTrackerScoring2Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MLBTrackerScoring2Tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		8B2D10772DF7E41A00FDCED0 /* MLBTrackerScoring2UITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MLBTrackerScoring2UITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -85,9 +85,9 @@
 		8B2D10612DF7E41900FDCED0 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				8B2D10602DF7E41900FDCED0 /* MLBTracker.app */,
-				8B2D106D2DF7E41A00FDCED0 /* MLBTrackerTests.xctest */,
-				8B2D10772DF7E41A00FDCED0 /* MLBTrackerUITests.xctest */,
+				8B2D10602DF7E41900FDCED0 /* MLBTrackerScoring2.app */,
+				8B2D106D2DF7E41A00FDCED0 /* MLBTrackerScoring2Tests.xctest */,
+				8B2D10772DF7E41A00FDCED0 /* MLBTrackerScoring2UITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -95,9 +95,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		8B2D105F2DF7E41900FDCED0 /* MLBTracker */ = {
+		8B2D105F2DF7E41900FDCED0 /* MLBTrackerScoring2 */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 8B2D10812DF7E41A00FDCED0 /* Build configuration list for PBXNativeTarget "MLBTracker" */;
+			buildConfigurationList = 8B2D10812DF7E41A00FDCED0 /* Build configuration list for PBXNativeTarget "MLBTrackerScoring2" */;
 			buildPhases = (
 				8B2D105C2DF7E41900FDCED0 /* Sources */,
 				8B2D105D2DF7E41900FDCED0 /* Frameworks */,
@@ -110,16 +110,16 @@
 			fileSystemSynchronizedGroups = (
 				8B2D10622DF7E41900FDCED0 /* MLBTracker */,
 			);
-			name = MLBTracker;
+			name = MLBTrackerScoring2;
 			packageProductDependencies = (
 			);
 			productName = MLBTracker;
-			productReference = 8B2D10602DF7E41900FDCED0 /* MLBTracker.app */;
+			productReference = 8B2D10602DF7E41900FDCED0 /* MLBTrackerScoring2.app */;
 			productType = "com.apple.product-type.application";
 		};
-		8B2D106C2DF7E41A00FDCED0 /* MLBTrackerTests */ = {
+		8B2D106C2DF7E41A00FDCED0 /* MLBTrackerScoring2Tests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 8B2D10842DF7E41A00FDCED0 /* Build configuration list for PBXNativeTarget "MLBTrackerTests" */;
+			buildConfigurationList = 8B2D10842DF7E41A00FDCED0 /* Build configuration list for PBXNativeTarget "MLBTrackerScoring2Tests" */;
 			buildPhases = (
 				8B2D10692DF7E41A00FDCED0 /* Sources */,
 				8B2D106A2DF7E41A00FDCED0 /* Frameworks */,
@@ -133,16 +133,16 @@
 			fileSystemSynchronizedGroups = (
 				8B2D10702DF7E41A00FDCED0 /* MLBTrackerTests */,
 			);
-			name = MLBTrackerTests;
+			name = MLBTrackerScoring2Tests;
 			packageProductDependencies = (
 			);
 			productName = MLBTrackerTests;
-			productReference = 8B2D106D2DF7E41A00FDCED0 /* MLBTrackerTests.xctest */;
+			productReference = 8B2D106D2DF7E41A00FDCED0 /* MLBTrackerScoring2Tests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
-		8B2D10762DF7E41A00FDCED0 /* MLBTrackerUITests */ = {
+		8B2D10762DF7E41A00FDCED0 /* MLBTrackerScoring2UITests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 8B2D10872DF7E41A00FDCED0 /* Build configuration list for PBXNativeTarget "MLBTrackerUITests" */;
+			buildConfigurationList = 8B2D10872DF7E41A00FDCED0 /* Build configuration list for PBXNativeTarget "MLBTrackerScoring2UITests" */;
 			buildPhases = (
 				8B2D10732DF7E41A00FDCED0 /* Sources */,
 				8B2D10742DF7E41A00FDCED0 /* Frameworks */,
@@ -156,11 +156,11 @@
 			fileSystemSynchronizedGroups = (
 				8B2D107A2DF7E41A00FDCED0 /* MLBTrackerUITests */,
 			);
-			name = MLBTrackerUITests;
+			name = MLBTrackerScoring2UITests;
 			packageProductDependencies = (
 			);
 			productName = MLBTrackerUITests;
-			productReference = 8B2D10772DF7E41A00FDCED0 /* MLBTrackerUITests.xctest */;
+			productReference = 8B2D10772DF7E41A00FDCED0 /* MLBTrackerScoring2UITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
@@ -186,7 +186,7 @@
 					};
 				};
 			};
-			buildConfigurationList = 8B2D105B2DF7E41900FDCED0 /* Build configuration list for PBXProject "MLBTracker" */;
+			buildConfigurationList = 8B2D105B2DF7E41900FDCED0 /* Build configuration list for PBXProject "MLBTrackerScoring2" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -200,9 +200,9 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				8B2D105F2DF7E41900FDCED0 /* MLBTracker */,
-				8B2D106C2DF7E41A00FDCED0 /* MLBTrackerTests */,
-				8B2D10762DF7E41A00FDCED0 /* MLBTrackerUITests */,
+				8B2D105F2DF7E41900FDCED0 /* MLBTrackerScoring2 */,
+				8B2D106C2DF7E41A00FDCED0 /* MLBTrackerScoring2Tests */,
+				8B2D10762DF7E41A00FDCED0 /* MLBTrackerScoring2UITests */,
 			);
 		};
 /* End PBXProject section */
@@ -258,12 +258,12 @@
 /* Begin PBXTargetDependency section */
 		8B2D106F2DF7E41A00FDCED0 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 8B2D105F2DF7E41900FDCED0 /* MLBTracker */;
+			target = 8B2D105F2DF7E41900FDCED0 /* MLBTrackerScoring2 */;
 			targetProxy = 8B2D106E2DF7E41A00FDCED0 /* PBXContainerItemProxy */;
 		};
 		8B2D10792DF7E41A00FDCED0 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 8B2D105F2DF7E41900FDCED0 /* MLBTracker */;
+			target = 8B2D105F2DF7E41900FDCED0 /* MLBTrackerScoring2 */;
 			targetProxy = 8B2D10782DF7E41A00FDCED0 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -395,6 +395,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 7Y6P9V3G9B;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -422,6 +423,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 7Y6P9V3G9B;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -456,7 +458,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MLBTracker.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/MLBTracker";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MLBTrackerScoring2.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/MLBTrackerScoring2";
 			};
 			name = Debug;
 		};
@@ -474,7 +476,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MLBTracker.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/MLBTracker";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MLBTrackerScoring2.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/MLBTrackerScoring2";
 			};
 			name = Release;
 		};
@@ -513,7 +515,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		8B2D105B2DF7E41900FDCED0 /* Build configuration list for PBXProject "MLBTracker" */ = {
+		8B2D105B2DF7E41900FDCED0 /* Build configuration list for PBXProject "MLBTrackerScoring2" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				8B2D107F2DF7E41A00FDCED0 /* Debug */,
@@ -522,7 +524,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		8B2D10812DF7E41A00FDCED0 /* Build configuration list for PBXNativeTarget "MLBTracker" */ = {
+		8B2D10812DF7E41A00FDCED0 /* Build configuration list for PBXNativeTarget "MLBTrackerScoring2" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				8B2D10822DF7E41A00FDCED0 /* Debug */,
@@ -531,7 +533,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		8B2D10842DF7E41A00FDCED0 /* Build configuration list for PBXNativeTarget "MLBTrackerTests" */ = {
+		8B2D10842DF7E41A00FDCED0 /* Build configuration list for PBXNativeTarget "MLBTrackerScoring2Tests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				8B2D10852DF7E41A00FDCED0 /* Debug */,
@@ -540,7 +542,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		8B2D10872DF7E41A00FDCED0 /* Build configuration list for PBXNativeTarget "MLBTrackerUITests" */ = {
+		8B2D10872DF7E41A00FDCED0 /* Build configuration list for PBXNativeTarget "MLBTrackerScoring2UITests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				8B2D10882DF7E41A00FDCED0 /* Debug */,
