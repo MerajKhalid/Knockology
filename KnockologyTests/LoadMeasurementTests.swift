@@ -19,13 +19,12 @@ struct LoadMeasurementTests {
         let rankings = try await api.fetchAllTeamBullpenRankings()
         let data = try await MatchupLoader(api: api).loadMatchupData()
         let loaded = clock.now
-        let matchups = data.compactMap(MatchupBuilder(bullpenRankings: rankings).matchup)
+        let matchups = data.map(MatchupBuilder(bullpenRankings: rankings).matchup)
         let built = clock.now
 
-        let missingHistory = data.count { $0.history == nil }
-        let missingGameLog = data.count { $0.gameLog == nil }
+        let missingPitcher = data.count { $0.pitcher == nil }
         print("MEASURED download=\(start.duration(to: loaded)) build=\(loaded.duration(to: built))",
-              "matchups=\(matchups.count) missingHistory=\(missingHistory) missingGameLog=\(missingGameLog)",
+              "matchups=\(matchups.count) missingPitcher=\(missingPitcher)",
               recorder.summary)
         #expect(!matchups.isEmpty)
     }

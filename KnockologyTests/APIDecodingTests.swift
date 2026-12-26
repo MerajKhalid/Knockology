@@ -28,7 +28,7 @@ struct APIDecodingTests {
     }
 
     @Test func battingAverageAcceptsLeadingDot() throws {
-        let stats = try decode(PlayerBattingStats.self, #"{"avg":".287","atBats":400,"hits":115}"#)
+        let stats = try decode(BattingStats.self, #"{"avg":".287","atBats":400,"hits":115}"#)
         #expect(stats.avg == 0.287)
         #expect(stats.atBats == 400)
         #expect(stats.homeRuns == 0)
@@ -53,8 +53,9 @@ struct APIDecodingTests {
         #expect(game.teams.home.probablePitcher == nil)
     }
 
-    @Test func versusPitcherWithNoHistoryHasEmptySplits() throws {
-        let response = try decode(BatterVsPitcherResponse.self, #"{"stats":[{"type":{"displayName":"vsPlayerTotal"},"splits":[]}]}"#)
-        #expect(response.stats?.first?.splits.isEmpty == true)
+    @Test func batterWithNoHistoryHasEmptySplits() throws {
+        let batter = try decode(BatterInfo.self, #"{"id":1,"fullName":"B","stats":[{"type":{"displayName":"vsPlayerTotal"},"splits":[]}]}"#)
+        #expect(batter.splits(.careerVersusPitcher).isEmpty)
+        #expect(batter.splits(.gameLog).isEmpty)
     }
 }

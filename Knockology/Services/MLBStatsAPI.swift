@@ -27,20 +27,29 @@ final class MLBStatsAPI: Sendable {
         return try await fetch("/schedule?sportId=1&date=\(formatter.string(from: date))&hydrate=probablePitcher")
     }
     
-    func fetchPlayerBattingStats(playerId: Int, season: Int = currentSeason) async throws -> PlayerStatsResponse {
-        try await fetch("/people/\(playerId)?hydrate=stats(group=[hitting],type=[season],season=\(season))")
+    /// Season stats, recent games, and history against the pitcher for every batter, in one request.
+    /// Batters the API doesn't know are missing from the result, which can be in any order.
+    func fetchBatters(
+        ids: [Int],
+        facing pitcherId: Int,
+        season: Int = currentSeason,
+        recentGames: Int = AppConstants.recentGameCount
+    ) async throws -> [BatterInfo] {
+        let response: BattersResponse? = try await fetchPeople(
+            ids,
+            stats: "group=[hitting],type=[season,gameLog,vsPlayer],season=\(season)"
+                + ",opposingPlayerId=\(pitcherId),limit=\(recentGames)"
+        )
+        return response?.people ?? []
     }
     
-    func fetchPitcherStats(pitcherId: Int, season: Int = currentSeason) async throws -> PitcherStatsResponse {
-        try await fetch("/people/\(pitcherId)?hydrate=stats(group=[pitching],type=[season],season=\(season))")
-    }
-    
-    func fetchBatterVsPitcherStats(batterId: Int, pitcherId: Int) async throws -> BatterVsPitcherResponse {
-        try await fetch("/people/\(batterId)/stats?stats=vsPlayer&opposingPlayerId=\(pitcherId)&group=hitting")
-    }
-    
-    func fetchPlayerGameLog(playerId: Int, limit: Int = AppConstants.recentGameCount) async throws -> GameLogResponse {
-        try await fetch("/people/\(playerId)/stats?stats=gameLog&limit=\(limit)&group=hitting")
+    /// Season stats for every pitcher, in one request and in any order.
+    func fetchPitchers(ids: [Int], season: Int = currentSeason) async throws -> [PitcherInfo] {
+        let response: PitcherStatsResponse? = try await fetchPeople(
+            ids,
+            stats: "group=[pitching],type=[season],season=\(season)"
+        )
+        return response?.people ?? []
     }
     
     func fetchTeamRoster(teamId: Int) async throws -> RosterResponse {
@@ -63,6 +72,13 @@ final class MLBStatsAPI: Sendable {
     }
     
     // MARK: - Requests
+    
+    /// Returns nil without a request when there are no ids.
+    private func fetchPeople<Response: Decodable>(_ ids: [Int], stats: String) async throws -> Response? {
+        guard !ids.isEmpty else { return nil }
+        let idList = ids.map(String.init).joined(separator: ",")
+        return try await fetch("/people?personIds=\(idList)&hydrate=stats(\(stats))")
+    }
     
     private func fetch<Response: Decodable>(_ path: String) async throws -> Response {
         var request = URLRequest(url: URL(string: baseURL + path)!)

@@ -28,23 +28,29 @@ struct DataManagerTests {
         {"roster":[{"person":{"id":21,"fullName":"B21"},"position":{"type":"Catcher"}},
         {"person":{"id":200,"fullName":"Home Pitcher"},"position":{"type":"Pitcher"}}]}
         """#),
-        ("/people/100?", #"{"people":[{"id":100,"fullName":"Away Pitcher","stats":[{"splits":[{"stat":{"era":"4.10","whip":"1.25","inningsPitched":"90.0","wins":8}}]}]}]}"#),
-        ("/people/200?", #"{"people":[{"id":200,"fullName":"Home Pitcher","stats":[{"splits":[{"stat":{"era":"0.00","whip":"1.01","inningsPitched":"3.0"}}]}]}]}"#),
-        ("/people/11?", #"{"people":[{"id":11,"fullName":"Batter 11","stats":[{"splits":[{"stat":{"avg":".250"}}]}]}]}"#),
-        ("/people/12?", #"{"people":[{"id":12,"fullName":"Batter 12"}]}"#),
-        ("/people/21?", #"{"people":[{"id":21,"fullName":"Batter 21","stats":[{"splits":[{"stat":{"avg":".310","homeRuns":20}}]}]}]}"#),
-        ("/people/21/stats?stats=vsPlayer&", #"""
-        {"stats":[{"type":{"displayName":"vsPlayerTotal"},"splits":[{"batter":{"id":21,"fullName":"B"},"pitcher":{"id":100,"fullName":"P"},
-        "stat":{"atBats":12,"hits":5,"homeRuns":1,"avg":".417","slg":".750"}}]}]}
+        ("/people?personIds=100,200&", #"""
+        {"people":[
+        {"id":200,"fullName":"Home Pitcher","stats":[{"splits":[{"stat":{"era":"0.00","whip":"1.01","inningsPitched":"3.0"}}]}]},
+        {"id":100,"fullName":"Away Pitcher","stats":[{"splits":[{"stat":{"era":"4.10","whip":"1.25","inningsPitched":"90.0","wins":8}}]}]}]}
         """#),
-        ("/people/11/stats?stats=vsPlayer&", #"""
-        {"stats":[{"type":{"displayName":"vsPlayer"},"splits":[
+        // Out of roster order, as the API may answer.
+        ("/people?personIds=11,12&", #"""
+        {"people":[{"id":12,"fullName":"Batter 12"},
+        {"id":11,"fullName":"Batter 11","stats":[
+        {"type":{"displayName":"season"},"splits":[{"stat":{"avg":".250"}}]},
+        {"type":{"displayName":"vsPlayer"},"splits":[
         {"batter":{"id":11,"fullName":"B"},"pitcher":{"id":200,"fullName":"P"},"stat":{"atBats":6,"hits":2,"homeRuns":1,"slg":".833"}},
         {"batter":{"id":11,"fullName":"B"},"pitcher":{"id":200,"fullName":"P"},"stat":{"atBats":4,"hits":2,"homeRuns":0,"slg":".500"}},
-        {"batter":{"id":11,"fullName":"B"},"pitcher":{"id":999,"fullName":"Other"},"stat":{"atBats":50,"hits":50,"homeRuns":9}}]}]}
+        {"batter":{"id":11,"fullName":"B"},"pitcher":{"id":999,"fullName":"Other"},"stat":{"atBats":50,"hits":50,"homeRuns":9}}]}]}]}
         """#),
-        ("/people/21/stats?stats=gameLog&", #"{"stats":[{"splits":[{"stat":{"atBats":4,"hits":2}},{"stat":{"atBats":4,"hits":1}}]}]}"#),
-        ("/stats?", #"{"stats":[]}"#),
+        // Season stats come last, so they must be found by type and not by position.
+        ("/people?personIds=21&", #"""
+        {"people":[{"id":21,"fullName":"Batter 21","stats":[
+        {"type":{"displayName":"gameLog"},"splits":[{"stat":{"atBats":4,"hits":2}},{"stat":{"atBats":4,"hits":1}}]},
+        {"type":{"displayName":"vsPlayerTotal"},"splits":[{"batter":{"id":21,"fullName":"B"},"pitcher":{"id":100,"fullName":"P"},
+        "stat":{"atBats":12,"hits":5,"homeRuns":1,"avg":".417","slg":".750"}}]},
+        {"type":{"displayName":"season"},"splits":[{"stat":{"avg":".310","homeRuns":20}}]}]}]}
+        """#),
     ]
 
     private func makeManager(
@@ -122,22 +128,45 @@ struct DataManagerTests {
     }
 
     @Test func missingOptionalStatsKeepTheMatchup() async throws {
-        let manager = try makeManager(failing: ["/people/100?", "/people/21/stats?"])
+        let manager = try makeManager(failing: ["/people?personIds=100,200&"])
         try await load(manager)
-        let matchup = try matchup(21, in: manager)
-        #expect(matchup.pitcher.name == "Away Pitcher")
-        #expect(matchup.pitcher.era == nil)
-        #expect(matchup.pitcher.whip == nil)
-        #expect(matchup.historicalStats.atBats == 0)
-        #expect(matchup.recentPerformance.games == 0)
+        let withoutPitcherStats = try matchup(21, in: manager)
+        #expect(withoutPitcherStats.pitcher.name == "Away Pitcher")
+        #expect(withoutPitcherStats.pitcher.era == nil)
+        #expect(withoutPitcherStats.pitcher.whip == nil)
+        let withoutBatterStats = try matchup(12, in: manager)
+        #expect(withoutBatterStats.historicalStats.atBats == 0)
+        #expect(withoutBatterStats.recentPerformance.games == 0)
         #expect(manager.error == nil)
     }
 
-    @Test func batterThatFailsToLoadIsLeftOut() async throws {
-        let manager = try makeManager(failing: ["/people/12?"])
+    @Test func batterUnknownToTheAPIIsLeftOut() async throws {
+        let manager = try makeManager(replacing: ["/people?personIds=11,12&": #"{"people":[{"id":11,"fullName":"Batter 11"}]}"#])
         try await load(manager)
         #expect(Set(manager.matchups.map(\.batter.id)) == [21, 11])
         #expect(manager.error == nil)
+    }
+
+    /// One request covers a whole team, so hiding its failure would silently drop every batter.
+    @Test func batterStatsFailureIsReported() async throws {
+        let manager = try makeManager(failing: ["/people?personIds=11,12&"])
+        try await load(manager)
+        #expect(manager.matchups.isEmpty)
+        #expect(manager.error is MLBAPIError)
+    }
+
+    @Test func requestsStatsOncePerTeamAndOnceForAllPitchers() async throws {
+        let manager = try makeManager()
+        try await load(manager)
+        let people = StubURLProtocol.requestedURLs.filter { $0.contains("/people") }
+        #expect(people.count == 3)
+        #expect(StubURLProtocol.requestedURLs.count == 7)
+    }
+
+    @Test func batchKeepsRosterOrder() async throws {
+        let manager = try makeManager()
+        try await load(manager)
+        #expect(manager.matchups.map(\.batter.id) == [21, 11, 12])
     }
 
     @Test func rosterFailureIsReported() async throws {

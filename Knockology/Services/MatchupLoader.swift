@@ -5,84 +5,102 @@ import Foundation
 struct MatchupData: Sendable {
     let rosterPlayer: RosterPlayer
     let batterTeam: BasicTeam
-    let batterStats: PlayerStatsResponse
+    let batter: BatterInfo
     let probablePitcher: ProbablePitcher
     let pitcherTeam: BasicTeam
-    /// The optional responses are nil when their request failed.
-    let pitcherStats: PitcherStatsResponse?
-    let history: BatterVsPitcherResponse?
-    let gameLog: GameLogResponse?
+    /// Nil when the pitcher's stats could not be loaded.
+    let pitcher: PitcherInfo?
 }
 
 /// Downloads everything needed to build a day's matchups.
 struct MatchupLoader: Sendable {
     let api: MLBStatsAPI
     
-    /// Throws if the schedule or any roster fails. Missing pitcher, history, or game log stats don't stop the load.
+    /// Teams loaded at the same time, so a full day doesn't flood the API or a slow connection.
+    private static let teamLimit = 8
+    
+    /// One team's batters and the pitcher they face.
+    private struct Lineup: Sendable {
+        let team: BasicTeam
+        let pitcher: ProbablePitcher
+        let pitcherTeam: BasicTeam
+    }
+    
+    /// Throws if the schedule, any roster, or any team's batter stats fail. Missing pitcher stats don't stop the load.
     func loadMatchupData() async throws -> [MatchupData] {
         let games = try await api.fetchGames().dates.first?.games ?? []
+        let lineups = games.flatMap(Self.lineups)
+        let pitcherIds = Set(lineups.map(\.pitcher.id)).sorted()
         
-        return try await games.concurrentMap { game -> [MatchupData] in
-            guard Self.usableStatuses.contains(game.status.statusCode),
-                  let awayPitcher = game.teams.away.probablePitcher,
-                  let homePitcher = game.teams.home.probablePitcher else {
-                return []
-            }
-            let away = game.teams.away.team
-            let home = game.teams.home.team
-            async let homeBatters = loadBatters(of: home, facing: awayPitcher, from: away)
-            async let awayBatters = loadBatters(of: away, facing: homePitcher, from: home)
-            return try await homeBatters + awayBatters
+        async let pitchers = try? api.fetchPitchers(ids: pitcherIds)
+        let teams = try await lineups.concurrentMap(limit: Self.teamLimit) { lineup in
+            (lineup, try await loadBatters(in: lineup))
         }
-        .flatMap { $0 }
+        let pitchersById = Dictionary((await pitchers ?? []).map { ($0.id, $0) }) { first, _ in first }
+        
+        return teams.flatMap { lineup, batters in
+            batters.map { rosterPlayer, batter in
+                MatchupData(
+                    rosterPlayer: rosterPlayer,
+                    batterTeam: lineup.team,
+                    batter: batter,
+                    probablePitcher: lineup.pitcher,
+                    pitcherTeam: lineup.pitcherTeam,
+                    pitcher: pitchersById[lineup.pitcher.id]
+                )
+            }
+        }
     }
     
     /// Scheduled, pre-game, in progress, warmup, final, and delayed-start games.
     private static let usableStatuses: Set<String> = ["S", "P", "I", "W", "F", "PW"]
     
-    private func loadBatters(
-        of team: BasicTeam,
-        facing pitcher: ProbablePitcher,
-        from pitcherTeam: BasicTeam
-    ) async throws -> [MatchupData] {
-        async let pitcherStats = try? api.fetchPitcherStats(pitcherId: pitcher.id)
-        let batters = try await api.fetchTeamRoster(teamId: team.id).roster
-            .filter { $0.position.type != "Pitcher" }
-        let loadedPitcherStats = await pitcherStats
-        
-        return try await batters.concurrentMap { batter -> MatchupData? in
-            let batterId = batter.person.id
-            async let history = try? api.fetchBatterVsPitcherStats(batterId: batterId, pitcherId: pitcher.id)
-            async let gameLog = try? api.fetchPlayerGameLog(playerId: batterId)
-            guard let batterStats = try? await api.fetchPlayerBattingStats(playerId: batterId) else { return nil }
-            
-            return await MatchupData(
-                rosterPlayer: batter,
-                batterTeam: team,
-                batterStats: batterStats,
-                probablePitcher: pitcher,
-                pitcherTeam: pitcherTeam,
-                pitcherStats: loadedPitcherStats,
-                history: history,
-                gameLog: gameLog
-            )
+    /// Both teams' lineups, or none until both pitchers are announced.
+    private static func lineups(for game: Game) -> [Lineup] {
+        guard usableStatuses.contains(game.status.statusCode),
+              let awayPitcher = game.teams.away.probablePitcher,
+              let homePitcher = game.teams.home.probablePitcher else {
+            return []
         }
-        .compactMap { $0 }
+        let away = game.teams.away.team
+        let home = game.teams.home.team
+        return [
+            Lineup(team: home, pitcher: awayPitcher, pitcherTeam: away),
+            Lineup(team: away, pitcher: homePitcher, pitcherTeam: home)
+        ]
+    }
+    
+    /// Batters in roster order, without any the API has no data for.
+    private func loadBatters(in lineup: Lineup) async throws -> [(RosterPlayer, BatterInfo)] {
+        let roster = try await api.fetchTeamRoster(teamId: lineup.team.id).roster
+            .filter { $0.position.type != "Pitcher" }
+        let batters = try await api.fetchBatters(ids: roster.map(\.person.id), facing: lineup.pitcher.id)
+        let battersById = Dictionary(batters.map { ($0.id, $0) }) { first, _ in first }
+        
+        return roster.compactMap { player in
+            battersById[player.person.id].map { (player, $0) }
+        }
     }
 }
 
 extension Array where Element: Sendable {
-    /// Transforms every element at the same time and returns the results in the original order.
+    /// Transforms up to `limit` elements at the same time and returns the results in the original order.
     func concurrentMap<Result: Sendable>(
+        limit: Int,
         _ transform: @escaping @Sendable (Element) async throws -> Result
     ) async throws -> [Result] {
         try await withThrowingTaskGroup(of: (Int, Result).self) { group in
-            for (index, element) in enumerated() {
+            var waiting = enumerated().makeIterator()
+            func startNext() {
+                guard let (index, element) = waiting.next() else { return }
                 group.addTask { (index, try await transform(element)) }
             }
+            
+            for _ in 0..<limit { startNext() }
             var results = [Result?](repeating: nil, count: count)
-            for try await (index, result) in group {
+            while let (index, result) = try await group.next() {
                 results[index] = result
+                startNext()
             }
             return results.compactMap { $0 }
         }

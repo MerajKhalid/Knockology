@@ -10,13 +10,11 @@ struct MatchupBuilder {
         self.bullpenRankings = bullpenRankings
     }
     
-    /// Returns nil when the API knows nothing about the batter.
-    func matchup(from data: MatchupData) -> Matchup? {
-        guard let batter = batter(from: data) else { return nil }
-        
+    func matchup(from data: MatchupData) -> Matchup {
+        let batter = batter(from: data)
         let pitcher = pitcher(from: data)
-        let history = history(from: data.history, batterId: data.rosterPlayer.person.id, pitcherId: pitcher.id)
-        let recent = recentPerformance(from: data.gameLog)
+        let history = history(of: data.batter, against: pitcher.id)
+        let recent = recentPerformance(of: data.batter)
         let bullpen = bullpenStats(for: data.pitcherTeam)
         
         return Matchup(
@@ -35,26 +33,26 @@ struct MatchupBuilder {
         )
     }
     
-    private func batter(from data: MatchupData) -> Player? {
-        guard let info = data.batterStats.people?.first else { return nil }
-        let stats = info.stats?.first?.splits.first?.stat ?? .empty
+    private func batter(from data: MatchupData) -> Player {
+        let info = data.batter
+        let stats = info.splits(.season).first?.stat
         
         return Player(
             id: info.id,
             name: info.fullName,
             team: data.batterTeam.name,
             position: positionAbbreviation(data.rosterPlayer.position.type),
-            battingAverage: stats.avg,
-            homeRuns: stats.homeRuns,
-            rbi: stats.rbi,
-            hits: stats.hits,
-            atBats: stats.atBats,
-            games: stats.gamesPlayed
+            battingAverage: stats?.avg ?? 0,
+            homeRuns: stats?.homeRuns ?? 0,
+            rbi: stats?.rbi ?? 0,
+            hits: stats?.hits ?? 0,
+            atBats: stats?.atBats ?? 0,
+            games: stats?.gamesPlayed ?? 0
         )
     }
     
     private func pitcher(from data: MatchupData) -> Pitcher {
-        guard let info = data.pitcherStats?.people?.first,
+        guard let info = data.pitcher,
               let stats = info.stats?.first?.splits.first?.stat,
               stats.inningsPitched > 0 else {
             return Pitcher(
@@ -85,29 +83,23 @@ struct MatchupBuilder {
         )
     }
     
-    private func history(from response: BatterVsPitcherResponse?, batterId: Int, pitcherId: Int) -> HistoricalMatchup {
-        let groups = response?.stats ?? []
-        func isThisMatchup(_ split: VSStatSplit) -> Bool {
-            split.batter?.id == batterId && split.pitcher?.id == pitcherId
+    private func history(of batter: BatterInfo, against pitcherId: Int) -> HistoricalMatchup {
+        func isThisMatchup(_ split: BattingStatSplit) -> Bool {
+            split.batter?.id == batter.id && split.pitcher?.id == pitcherId
         }
         
         // The career total, when present, avoids adding up seasons.
-        for group in groups where group.type?.displayName == "vsPlayerTotal" {
-            if let total = group.splits.first, isThisMatchup(total) {
-                return HistoricalMatchup(
-                    atBats: total.stat.atBats,
-                    hits: total.stat.hits,
-                    homeRuns: total.stat.homeRuns,
-                    battingAverage: total.stat.avg,
-                    sluggingPercentage: total.stat.slg
-                )
-            }
+        if let total = batter.splits(.careerVersusPitcher).first(where: isThisMatchup) {
+            return HistoricalMatchup(
+                atBats: total.stat.atBats,
+                hits: total.stat.hits,
+                homeRuns: total.stat.homeRuns,
+                battingAverage: total.stat.avg,
+                sluggingPercentage: total.stat.slg
+            )
         }
         
-        let seasons = groups
-            .filter { $0.type?.displayName == "vsPlayer" }
-            .flatMap(\.splits)
-            .filter(isThisMatchup)
+        let seasons = batter.splits(.versusPitcher).filter(isThisMatchup)
         let atBats = seasons.reduce(0) { $0 + $1.stat.atBats }
         let hits = seasons.reduce(0) { $0 + $1.stat.hits }
         let bases = seasons.reduce(0) { $0 + $1.stat.slg * Double($1.stat.atBats) }
@@ -121,8 +113,8 @@ struct MatchupBuilder {
         )
     }
     
-    private func recentPerformance(from response: GameLogResponse?) -> RecentPerformance {
-        let games = (response?.stats?.first?.splits ?? [])
+    private func recentPerformance(of batter: BatterInfo) -> RecentPerformance {
+        let games = batter.splits(.gameLog)
             .prefix(AppConstants.recentGameCount)
             .map { GamePerformance(atBats: $0.stat.atBats, hits: $0.stat.hits) }
         let atBats = games.reduce(0) { $0 + $1.atBats }

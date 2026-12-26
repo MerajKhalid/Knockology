@@ -56,7 +56,7 @@ final class DataManager {
                 let data = try await loader.loadMatchupData()
                 let builder = MatchupBuilder(bullpenRankings: await rankingsTask?.value ?? [])
                 guard !Task.isCancelled else { return }
-                matchups = data.compactMap(builder.matchup)
+                matchups = data.map(builder.matchup)
                 lastUpdated = Date()
             } catch {
                 guard !Task.isCancelled else { return }
