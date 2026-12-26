@@ -6,7 +6,7 @@ extension StubbedNetworkTests {
 /// Loads one made-up game: Away (pitcher 100, batters 11 and 12) at Home (pitcher 200, batter 21).
 @MainActor
 struct DataManagerTests {
-    private static let responses: [(path: String, body: String)] = [
+    nonisolated private static let responses: [(path: String, body: String)] = [
         ("/schedule?", #"""
         {"dates":[{"games":[
         {"gamePk":1,"status":{"statusCode":"S","detailedState":"Scheduled"},"teams":{

@@ -7,8 +7,8 @@ import Testing
 enum StubbedNetworkTests {}
 
 /// Answers requests from a closure so the real request, status, retry, and decoding code runs without the network.
-final class StubURLProtocol: URLProtocol {
-    nonisolated(unsafe) private static var respond: (URLRequest) throws -> (status: Int, body: String) = { _ in (200, "{}") }
+final class StubURLProtocol: URLProtocol, @unchecked Sendable {
+    nonisolated(unsafe) private static var respond: @Sendable (URLRequest) throws -> (status: Int, body: String) = { _ in (200, "{}") }
     nonisolated(unsafe) private static var requests: [URLRequest] = []
     nonisolated(unsafe) private static var delayedPath: String?
     private static let lock = NSLock()
@@ -16,7 +16,7 @@ final class StubURLProtocol: URLProtocol {
     /// Requests whose URL contains `delayedPath` are answered 0.3 seconds late.
     static func makeAPI(
         delayedPath: String? = nil,
-        respond: @escaping (URLRequest) throws -> (status: Int, body: String)
+        respond: @escaping @Sendable (URLRequest) throws -> (status: Int, body: String)
     ) -> MLBStatsAPI {
         lock.withLock {
             self.respond = respond
@@ -48,7 +48,7 @@ final class StubURLProtocol: URLProtocol {
         }
     }
 
-    private func answer(with respond: (URLRequest) throws -> (status: Int, body: String)) {
+    private func answer(with respond: @Sendable (URLRequest) throws -> (status: Int, body: String)) {
         do {
             let (status, body) = try respond(request)
             let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!

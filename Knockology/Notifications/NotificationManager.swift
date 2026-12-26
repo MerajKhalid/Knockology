@@ -4,28 +4,21 @@ import Observation
 import UserNotifications
 
 @Observable
+@MainActor
 final class NotificationManager {
     static let shared = NotificationManager()
     
     var hasPermission = false
     
     private init() {
-        checkPermission()
-    }
-    
-    func requestPermission() {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { granted, error in
-            DispatchQueue.main.async {
-                self.hasPermission = granted
-            }
+        Task {
+            hasPermission = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .authorized
         }
     }
     
-    private func checkPermission() {
-        UNUserNotificationCenter.current().getNotificationSettings { settings in
-            DispatchQueue.main.async {
-                self.hasPermission = settings.authorizationStatus == .authorized
-            }
+    func requestPermission() {
+        Task {
+            hasPermission = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound])) ?? false
         }
     }
     
