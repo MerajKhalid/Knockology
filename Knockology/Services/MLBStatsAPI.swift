@@ -10,7 +10,7 @@ final class MLBStatsAPI: Sendable {
     private let baseURL = "https://statsapi.mlb.com/api/v1"
     
     private static var currentSeason: Int {
-        Calendar(identifier: .gregorian).component(.year, from: Date())
+        Calendar(identifier: .gregorian).component(.year, from: GameDay.current)
     }
     
     init(session: URLSession = .shared) {
@@ -19,7 +19,7 @@ final class MLBStatsAPI: Sendable {
     
     // MARK: - Endpoints
     
-    func fetchGames(on date: Date = Date()) async throws -> MLBScheduleResponse {
+    func fetchGames(on date: Date = GameDay.current) async throws -> MLBScheduleResponse {
         let formatter = DateFormatter()
         // Fixed locale, so devices using another calendar or number system still send a valid date.
         formatter.locale = Locale(identifier: "en_US_POSIX")
