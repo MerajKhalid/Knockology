@@ -4,8 +4,8 @@ import SwiftUI
 struct StatsView: View {
     @State private var viewModel: MatchupListViewModel
     
-    init(dataManager: DataManager) {
-        _viewModel = State(initialValue: MatchupListViewModel(dataManager: dataManager))
+    init(dataManager: DataManager, settings: AppSettings) {
+        _viewModel = State(initialValue: MatchupListViewModel(dataManager: dataManager, settings: settings))
     }
     
     var body: some View {

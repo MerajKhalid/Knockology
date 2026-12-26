@@ -7,7 +7,9 @@ import Observation
 @MainActor
 final class MatchupListViewModel {
     let dataManager: DataManager
-    var minAtBats = AppConstants.minimumAtBatsDefault
+    private let settings: AppSettings
+    /// Nil until the user picks a minimum in Filters.
+    private var chosenMinAtBats: Int?
     var selectedFavorability: MatchupScore.Favorability?
     var sortBy = SortOption.score
     
@@ -19,8 +21,14 @@ final class MatchupListViewModel {
         case historicalAverage = "Historical vs Pitcher"
     }
     
-    init(dataManager: DataManager) {
+    init(dataManager: DataManager, settings: AppSettings = AppSettings()) {
         self.dataManager = dataManager
+        self.settings = settings
+    }
+    
+    var minAtBats: Int {
+        get { chosenMinAtBats ?? settings.defaultMinAtBats }
+        set { chosenMinAtBats = newValue }
     }
     
     var matchups: [Matchup] { dataManager.matchups }
@@ -52,7 +60,7 @@ final class MatchupListViewModel {
     }
     
     func resetFilters() {
-        minAtBats = AppConstants.minimumAtBatsDefault
+        chosenMinAtBats = nil
         selectedFavorability = nil
         sortBy = .score
     }

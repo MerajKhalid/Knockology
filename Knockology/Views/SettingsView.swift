@@ -2,40 +2,39 @@
 import SwiftUI
 
 struct SettingsView: View {
-    private let notificationManager = NotificationManager.shared
     @AppStorage(SampleData.enabledKey) private var useSampleData = false
-    @State private var enablePushNotifications = false
-    @State private var minScoreForAlerts = AppConstants.highScoreThreshold
-    @State private var defaultMinAtBats = AppConstants.minimumAtBatsDefault
-    @State private var showCacheOptions = false
+    @Bindable var settings: AppSettings
+    @Bindable var notifications: NotificationManager
+    @Environment(\.openURL) private var openURL
     
     var body: some View {
         NavigationStack {
             Form {
-                Section("Notifications") {
-                    Toggle("Daily Matchup Alerts", isOn: $enablePushNotifications)
-                        .onChange(of: enablePushNotifications) {
-                            if enablePushNotifications {
-                                notificationManager.requestPermission()
-                                notificationManager.scheduleDailyMatchupNotification()
-                            }
+                Section {
+                    Toggle("Daily Matchup Alerts", isOn: $settings.alertsEnabled)
+                        .onChange(of: settings.alertsEnabled) {
+                            Task { await notifications.applyAlertsSetting() }
                         }
                     
-                    if enablePushNotifications {
+                    if settings.alertsEnabled {
                         VStack(alignment: .leading) {
                             Text("High Score Alert Threshold")
-                            Slider(value: $minScoreForAlerts, in: 70...95, step: 5) {
+                            Slider(value: $settings.highScoreThreshold, in: 70...95, step: 5) {
                                 Text("Min Score")
                             }
-                            Text("Alert when score ≥ \(minScoreForAlerts, specifier: "%.0f")")
+                            Text("Alert when score ≥ \(settings.highScoreThreshold, specifier: "%.0f")")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
                     }
+                } header: {
+                    Text("Notifications")
+                } footer: {
+                    Text("A reminder every day at 9 AM, plus one alert a day if high scores are found when you open the app.")
                 }
                 
                 Section("Default Filters") {
-                    Stepper("Default Min At-Bats: \(defaultMinAtBats)", value: $defaultMinAtBats, in: 0...25, step: 1)
+                    Stepper("Default Min At-Bats: \(settings.defaultMinAtBats)", value: $settings.defaultMinAtBats, in: 0...25, step: 1)
                 }
                 
                 Section {
@@ -83,6 +82,16 @@ struct SettingsView: View {
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
+            .alert("Notifications Are Off", isPresented: $notifications.isShowingPermissionDenied) {
+                Button("Open Settings") {
+                    if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                        openURL(url)
+                    }
+                }
+                Button("Not Now", role: .cancel) {}
+            } message: {
+                Text("Allow notifications for Knockology in the Settings app to get matchup alerts.")
+            }
         }
     }
 }
