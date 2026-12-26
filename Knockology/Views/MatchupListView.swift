@@ -33,12 +33,12 @@ struct MatchupListView: View {
     
     private func list(of matchups: [Matchup]) -> some View {
         List(matchups) { matchup in
-            NavigationLink(destination: MatchupDetailView(matchup: matchup)) {
+            NavigationLink(value: matchup) {
                 MatchupRowView(matchup: matchup)
             }
             .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
         }
-        .listStyle(PlainListStyle())
+        .listStyle(.plain)
         .refreshable {
             await viewModel.dataManager.refresh()
         }

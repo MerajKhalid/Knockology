@@ -1,4 +1,4 @@
-// Views/ContentView.swift - CURRENT VERSION
+// Views/ContentView.swift
 import SwiftUI
 
 struct ContentView: View {
@@ -10,30 +10,30 @@ struct ContentView: View {
     }
     
     var body: some View {
-        NavigationView {
-            VStack {
-                // Main content
-                MatchupListView(viewModel: viewModel)
-            }
-            .navigationTitle("Batting Matchups")
-            .navigationBarTitleDisplayMode(.large)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Filters") {
-                        showingFilters = true
-                    }
+        NavigationStack {
+            MatchupListView(viewModel: viewModel)
+                .navigationDestination(for: Matchup.self) { matchup in
+                    MatchupDetailView(matchup: matchup)
                 }
+                .navigationTitle("Batting Matchups")
+                .navigationBarTitleDisplayMode(.large)
+                .toolbar {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Filters") {
+                            showingFilters = true
+                        }
+                    }
                 
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Refresh") {
-                        viewModel.dataManager.loadTodaysMatchups()
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Refresh") {
+                            viewModel.dataManager.loadTodaysMatchups()
+                        }
+                        .disabled(viewModel.isLoading)
                     }
-                    .disabled(viewModel.isLoading)
                 }
-            }
-            .sheet(isPresented: $showingFilters) {
-                FilterView(viewModel: viewModel)
-            }
+                .sheet(isPresented: $showingFilters) {
+                    FilterView(viewModel: viewModel)
+                }
         }
         .onAppear {
             viewModel.dataManager.loadIfNeeded()

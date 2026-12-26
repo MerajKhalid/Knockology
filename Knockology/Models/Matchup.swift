@@ -1,7 +1,7 @@
 // Models/Matchup.swift
 import Foundation
 
-struct Matchup: Codable, Identifiable {
+struct Matchup: Codable, Hashable, Identifiable {
     let id = UUID()
     let batter: Player
     let pitcher: Pitcher
@@ -15,7 +15,7 @@ struct Matchup: Codable, Identifiable {
     }
 }
 
-struct HistoricalMatchup: Codable {
+struct HistoricalMatchup: Codable, Hashable {
     let atBats: Int
     let hits: Int
     let homeRuns: Int

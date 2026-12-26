@@ -10,12 +10,12 @@ struct SettingsView: View {
     @State private var showCacheOptions = false
     
     var body: some View {
-        NavigationView {
+        NavigationStack {
             Form {
-                Section(header: Text("Notifications")) {
+                Section("Notifications") {
                     Toggle("Daily Matchup Alerts", isOn: $enablePushNotifications)
-                        .onChange(of: enablePushNotifications) { value in
-                            if value {
+                        .onChange(of: enablePushNotifications) {
+                            if enablePushNotifications {
                                 notificationManager.requestPermission()
                                 notificationManager.scheduleDailyMatchupNotification()
                             }
@@ -29,12 +29,12 @@ struct SettingsView: View {
                             }
                             Text("Alert when score ≥ \(minScoreForAlerts, specifier: "%.0f")")
                                 .font(.caption)
-                                .foregroundColor(.secondary)
+                                .foregroundStyle(.secondary)
                         }
                     }
                 }
                 
-                Section(header: Text("Default Filters")) {
+                Section("Default Filters") {
                     Stepper("Default Min At-Bats: \(defaultMinAtBats)", value: $defaultMinAtBats, in: 0...25, step: 1)
                 }
                 
@@ -46,38 +46,38 @@ struct SettingsView: View {
                     Text("Shows made-up games so you can try the app when no games are scheduled.")
                 }
                 
-                Section(header: Text("Data & Cache")) {
+                Section("Data & Cache") {
                     Button("Clear Cache") {
                         CacheManager().clearCache()
                     }
-                    .foregroundColor(.red)
+                    .foregroundStyle(.red)
                     
                     HStack {
                         Text("Cache Status")
                         Spacer()
                         if CacheManager().getCachedMatchups() != nil {
                             Text("✅ Cached")
-                                .foregroundColor(.green)
+                                .foregroundStyle(.green)
                         } else {
                             Text("❌ Empty")
-                                .foregroundColor(.red)
+                                .foregroundStyle(.red)
                         }
                     }
                 }
                 
-                Section(header: Text("About")) {
+                Section("About") {
                     HStack {
                         Text("Version")
                         Spacer()
                         Text("1.0.0")
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(.secondary)
                     }
                     
                     HStack {
                         Text("Data Source")
                         Spacer()
                         Text("MLB Stats API")
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(.secondary)
                     }
                 }
             }

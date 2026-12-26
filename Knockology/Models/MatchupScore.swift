@@ -1,7 +1,7 @@
 // Models/MatchupScore.swift
 import Foundation
 
-struct MatchupScore: Codable {
+struct MatchupScore: Codable, Hashable {
     let overallScore: Double // 0-100 scale
     let favorability: Favorability
     let components: ScoreComponents
@@ -25,7 +25,7 @@ struct MatchupScore: Codable {
     }
 }
 
-struct ScoreComponents: Codable {
+struct ScoreComponents: Codable, Hashable {
     let historicalMatchupScore: Double
     let recentPerformanceScore: Double  // New: games with hits out of 10
     let seasonBattingScore: Double      // New: overall season batting average

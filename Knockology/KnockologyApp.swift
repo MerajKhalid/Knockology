@@ -20,23 +20,17 @@ struct MainTabView: View {
     
     var body: some View {
         TabView {
-            ContentView(dataManager: dataManager)
-                .tabItem {
-                    Image(systemName: "list.bullet")
-                    Text("Matchups")
-                }
+            Tab("Matchups", systemImage: "list.bullet") {
+                ContentView(dataManager: dataManager)
+            }
             
-            StatsView(dataManager: dataManager)
-                .tabItem {
-                    Image(systemName: "chart.bar")
-                    Text("Stats")
-                }
+            Tab("Stats", systemImage: "chart.bar") {
+                StatsView(dataManager: dataManager)
+            }
             
-            SettingsView()
-                .tabItem {
-                    Image(systemName: "gear")
-                    Text("Settings")
-                }
+            Tab("Settings", systemImage: "gear") {
+                SettingsView()
+            }
         }
     }
 }

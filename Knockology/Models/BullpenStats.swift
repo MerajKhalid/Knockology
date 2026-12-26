@@ -1,7 +1,7 @@
 // Models/BullpenStats.swift
 import Foundation
 
-struct BullpenStats: Codable {
+struct BullpenStats: Codable, Hashable {
     let teamName: String
     let hitsAllowed: Int
     let inningsPitched: Double

@@ -25,21 +25,21 @@ struct MatchupRowView: View {
                     
                     Text(matchup.batter.team)
                         .font(.caption)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(.secondary)
                 }
                 
                 // Pitcher info
                 HStack {
                     Text("vs \(matchup.pitcher.name)")
                         .font(.subheadline)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(.secondary)
                         .lineLimit(1)
                     
                     Spacer()
                     
                     Text("ERA: \(matchup.pitcher.era, specifier: "%.2f")")
                         .font(.caption)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(.secondary)
                 }
                 
                 // Historical stats
@@ -50,11 +50,11 @@ struct MatchupRowView: View {
                         
                         Text("(\(matchup.historicalStats.battingAverage, specifier: "%.3f"))")
                             .font(.caption)
-                            .foregroundColor(matchup.historicalStats.battingAverage > AppConstants.goodBattingAverage ? .green : .primary)
+                            .foregroundStyle(matchup.historicalStats.battingAverage > AppConstants.goodBattingAverage ? .green : .primary)
                     } else {
                         Text("No historical data")
                             .font(.caption)
-                            .foregroundColor(.secondary)
+                            .foregroundStyle(.secondary)
                     }
                     
                     Spacer()
@@ -64,8 +64,8 @@ struct MatchupRowView: View {
                         .padding(.horizontal, 8)
                         .padding(.vertical, 2)
                         .background(Color(matchup.calculatedScore.favorability.color))
-                        .foregroundColor(.white)
-                        .clipShape(Capsule())
+                        .foregroundStyle(.white)
+                        .clipShape(.capsule)
                 }
                 
                 if matchup.historicalStats.hasFewAtBats {
@@ -133,7 +133,7 @@ struct ScoreIndicatorView: View {
                 if size == .full {
                     Text("Score")
                         .font(.caption2)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(.secondary)
                 }
             }
         }
@@ -154,7 +154,7 @@ struct ScoreComponentRow: View {
                     .font(.subheadline)
                 Text("Weight: \(weight.formatted(.percent))")
                     .font(.caption)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(.secondary)
             }
             
             Spacer()
@@ -200,14 +200,14 @@ struct ErrorView: View {
         VStack(spacing: 16) {
             Image(systemName: "exclamationmark.triangle")
                 .font(.largeTitle)
-                .foregroundColor(.orange)
+                .foregroundStyle(.orange)
             
             Text("Something went wrong")
                 .font(.headline)
             
             Text(error.localizedDescription)
                 .font(.subheadline)
-                .foregroundColor(.secondary)
+                .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
             
@@ -226,14 +226,14 @@ struct EmptyStateView: View {
         VStack(spacing: 16) {
             Image(systemName: "baseball")
                 .font(.system(size: 60))
-                .foregroundColor(.secondary)
+                .foregroundStyle(.secondary)
             
             Text("No Matchups Found")
                 .font(.headline)
             
             Text("Try adjusting your filters or check back later for today's games.")
                 .font(.subheadline)
-                .foregroundColor(.secondary)
+                .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
         }
@@ -252,23 +252,23 @@ struct StatCard: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Image(systemName: icon)
-                    .foregroundColor(color)
+                    .foregroundStyle(color)
                 Spacer()
             }
             
             Text(value)
                 .font(.title2)
                 .fontWeight(.bold)
-                .foregroundColor(color)
+                .foregroundStyle(color)
             
             Text(title)
                 .font(.caption)
-                .foregroundColor(.secondary)
+                .foregroundStyle(.secondary)
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.regularMaterial)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .clipShape(.rect(cornerRadius: 12))
     }
 }
 
@@ -283,7 +283,7 @@ struct TopMatchupRow: View {
             Text("#\(rank)")
                 .font(.title3)
                 .fontWeight(.bold)
-                .foregroundColor(.secondary)
+                .foregroundStyle(.secondary)
                 .frame(width: 30)
             
             VStack(alignment: .leading, spacing: 2) {
@@ -293,7 +293,7 @@ struct TopMatchupRow: View {
                 
                 Text("\(matchup.batter.team) @ \(matchup.pitcher.team)")
                     .font(.caption)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(.secondary)
                 
                 if matchup.historicalStats.hasFewAtBats {
                     FewAtBatsWarning(atBats: matchup.historicalStats.atBats)
@@ -306,11 +306,11 @@ struct TopMatchupRow: View {
                 Text("\(matchup.calculatedScore.overallScore, specifier: "%.0f")")
                     .font(.title3)
                     .fontWeight(.bold)
-                    .foregroundColor(Color(matchup.calculatedScore.favorability.color))
+                    .foregroundStyle(Color(matchup.calculatedScore.favorability.color))
                 
                 Text(matchup.calculatedScore.favorability.rawValue)
                     .font(.caption)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(.secondary)
             }
         }
         .padding(.horizontal)

@@ -1,7 +1,7 @@
 // Models/Pitcher.swift
 import Foundation
 
-struct Pitcher: Codable, Identifiable {
+struct Pitcher: Codable, Hashable, Identifiable {
     let id: Int
     let name: String
     let team: String

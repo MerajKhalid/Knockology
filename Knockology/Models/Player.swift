@@ -1,7 +1,7 @@
 // Models/Player.swift
 import Foundation
 
-struct Player: Codable, Identifiable {
+struct Player: Codable, Hashable, Identifiable {
     let id: Int
     let name: String
     let team: String
@@ -23,7 +23,7 @@ struct Player: Codable, Identifiable {
     }
 }
 
-struct RecentPerformance: Codable {
+struct RecentPerformance: Codable, Hashable {
     let games: Int
     let hits: Int
     let atBats: Int
@@ -31,7 +31,7 @@ struct RecentPerformance: Codable {
     let gameLog: [GamePerformance]?  // New: individual game data
 }
 
-struct GamePerformance: Codable {
+struct GamePerformance: Codable, Hashable {
     let atBats: Int
     let hits: Int
 }

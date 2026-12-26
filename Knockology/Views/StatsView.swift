@@ -11,7 +11,7 @@ struct StatsView: View {
     var body: some View {
         let matchups = viewModel.filteredMatchups
         
-        NavigationView {
+        NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     if viewModel.isShowingSampleData {
@@ -62,7 +62,7 @@ struct StatsView: View {
                         }
                     }
                     .background(.regularMaterial)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .clipShape(.rect(cornerRadius: 12))
                 }
                 .padding()
             }

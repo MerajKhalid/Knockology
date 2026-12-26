@@ -33,10 +33,8 @@ struct MatchupDetailView: View {
         .navigationTitle("Matchup Analysis")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                ShareLink(item: matchup.shareText) {
-                    Image(systemName: "square.and.arrow.up")
-                }
+            ToolbarItem(placement: .topBarTrailing) {
+                ShareLink(item: matchup.shareText)
             }
         }
     }
@@ -49,13 +47,13 @@ struct MatchupDetailView: View {
                         .font(.title2)
                         .fontWeight(.bold)
                     Text(matchup.batter.team)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(.secondary)
                     Text("Position: \(matchup.batter.position)")
                         .font(.caption)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(.secondary)
                     Text("Season AVG: \(matchup.batter.battingAverage, specifier: "%.3f")")
                         .font(.caption)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(.secondary)
                     
                 }
                 
@@ -64,7 +62,7 @@ struct MatchupDetailView: View {
                 Text("VS")
                     .font(.title3)
                     .fontWeight(.semibold)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(.secondary)
                 
                 Spacer()
                 
@@ -73,10 +71,10 @@ struct MatchupDetailView: View {
                         .font(.title2)
                         .fontWeight(.bold)
                     Text(matchup.pitcher.team)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(.secondary)
                     Text("ERA: \(matchup.pitcher.era, specifier: "%.2f")")
                         .font(.caption)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(.secondary)
                 }
             }
             
@@ -107,8 +105,8 @@ struct MatchupDetailView: View {
                         .padding(.horizontal, 12)
                         .padding(.vertical, 4)
                         .background(Color(matchup.calculatedScore.favorability.color))
-                        .foregroundColor(.white)
-                        .clipShape(Capsule())
+                        .foregroundStyle(.white)
+                        .clipShape(.capsule)
                 }
             }
             
@@ -118,7 +116,7 @@ struct MatchupDetailView: View {
         }
         .padding()
         .background(.thinMaterial)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .clipShape(.rect(cornerRadius: 12))
     }
     
     private var historicalStatsSection: some View {
@@ -149,7 +147,7 @@ struct MatchupDetailView: View {
                         Spacer()
                         Text("\(stats.battingAverage, specifier: "%.3f")")
                             .fontWeight(.semibold)
-                            .foregroundColor(stats.battingAverage > AppConstants.goodBattingAverage ? .green : .primary)
+                            .foregroundStyle(stats.battingAverage > AppConstants.goodBattingAverage ? .green : .primary)
                     }
                     
                     HStack {
@@ -168,13 +166,13 @@ struct MatchupDetailView: View {
                 }
             } else {
                 Text("No historical data available")
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(.secondary)
                     .italic()
             }
         }
         .padding()
         .background(.regularMaterial)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .clipShape(.rect(cornerRadius: 12))
     }
     
     private var recentPerformanceSection: some View {
@@ -204,7 +202,7 @@ struct MatchupDetailView: View {
                     Spacer()
                     Text("\(recent.average, specifier: "%.3f")")
                         .fontWeight(.semibold)
-                        .foregroundColor(recent.average > AppConstants.goodBattingAverage ? .green : .primary)
+                        .foregroundStyle(recent.average > AppConstants.goodBattingAverage ? .green : .primary)
                 }
                 
                 HStack {
@@ -214,13 +212,13 @@ struct MatchupDetailView: View {
                     let totalGames = recent.gameLog?.count ?? 0
                     Text("\(gamesWithHits)/\(totalGames)")
                         .fontWeight(.semibold)
-                        .foregroundColor(totalGames > 0 && Double(gamesWithHits)/Double(totalGames) > 0.6 ? .green : .orange)
+                        .foregroundStyle(totalGames > 0 && Double(gamesWithHits)/Double(totalGames) > 0.6 ? .green : .orange)
                 }
             }
         }
         .padding()
         .background(.regularMaterial)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .clipShape(.rect(cornerRadius: 12))
     }
     
     private var pitcherAnalysisSection: some View {
@@ -236,7 +234,7 @@ struct MatchupDetailView: View {
                     Spacer()
                     Text("\(pitcher.era, specifier: "%.2f")")
                         .fontWeight(.semibold)
-                        .foregroundColor(pitcher.era < 3.50 ? .red : pitcher.era < 4.00 ? .orange : .green)
+                        .foregroundStyle(pitcher.era < 3.50 ? .red : pitcher.era < 4.00 ? .orange : .green)
                 }
                 
                 HStack {
@@ -270,7 +268,7 @@ struct MatchupDetailView: View {
         }
         .padding()
         .background(.regularMaterial)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .clipShape(.rect(cornerRadius: 12))
     }
     
     private var bullpenAnalysisSection: some View {
@@ -293,7 +291,7 @@ struct MatchupDetailView: View {
                     Spacer()
                     Text("#\(bullpen.rank) of 30")
                         .fontWeight(.semibold)
-                        .foregroundColor(bullpen.rank <= 10 ? .red : bullpen.rank <= 20 ? .orange : .green)
+                        .foregroundStyle(bullpen.rank <= 10 ? .red : bullpen.rank <= 20 ? .orange : .green)
                 }
                 
                 HStack {
@@ -320,7 +318,7 @@ struct MatchupDetailView: View {
         }
         .padding()
         .background(.regularMaterial)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .clipShape(.rect(cornerRadius: 12))
     }
     
     private var scoreBreakdownSection: some View {
@@ -364,7 +362,7 @@ struct MatchupDetailView: View {
         }
         .padding()
         .background(.regularMaterial)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .clipShape(.rect(cornerRadius: 12))
     }
 }
 
