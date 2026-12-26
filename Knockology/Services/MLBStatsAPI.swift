@@ -7,6 +7,10 @@ class MLBStatsAPI {
     private let session = URLSession.shared
     let baseURL = "https://statsapi.mlb.com/api/v1"
     
+    private static var currentSeason: Int {
+        Calendar.current.component(.year, from: Date())
+    }
+    
     private init() {}
     
     // MARK: - Main API Calls (NO ERA FALLBACKS)
@@ -22,14 +26,14 @@ class MLBStatsAPI {
         return performRequest(url: url, responseType: MLBScheduleResponse.self)
     }
     
-    func fetchPlayerBattingStats(playerId: Int, season: Int = Calendar.current.component(.year, from: Date())) -> AnyPublisher<PlayerStatsResponse, Error> {
+    func fetchPlayerBattingStats(playerId: Int, season: Int = currentSeason) -> AnyPublisher<PlayerStatsResponse, Error> {
         let url = URL(string: "\(baseURL)/people/\(playerId)?hydrate=stats(group=[hitting],type=[season],season=\(season))")!
         
         return performRequest(url: url, responseType: PlayerStatsResponse.self)
     }
     
     // CHANGED: NO SEASON FALLBACKS FOR PITCHER STATS - WE WANT REAL ERA OR NOTHING
-    func fetchPitcherStats(pitcherId: Int, season: Int = Calendar.current.component(.year, from: Date())) -> AnyPublisher<PitcherStatsResponse, Error> {
+    func fetchPitcherStats(pitcherId: Int, season: Int = currentSeason) -> AnyPublisher<PitcherStatsResponse, Error> {
         let url = URL(string: "\(baseURL)/people/\(pitcherId)?hydrate=stats(group=[pitching],type=[season],season=\(season))")!
         
         return performRequest(url: url, responseType: PitcherStatsResponse.self)
@@ -42,14 +46,14 @@ class MLBStatsAPI {
         return performRequest(url: url, responseType: BatterVsPitcherResponse.self)
     }
     
-    func fetchTeamBullpenStats(teamId: Int, season: Int = Calendar.current.component(.year, from: Date())) -> AnyPublisher<TeamStatsResponse, Error> {
+    func fetchTeamBullpenStats(teamId: Int, season: Int = currentSeason) -> AnyPublisher<TeamStatsResponse, Error> {
         let url = URL(string: "\(baseURL)/teams/\(teamId)/stats?stats=season&season=\(season)&group=pitching")!
         
         return performRequest(url: url, responseType: TeamStatsResponse.self)
     }
     
     // KEEP FALLBACKS FOR RECENT PERFORMANCE (this is fine)
-    func fetchPlayerGameLog(playerId: Int, limit: Int = 10) -> AnyPublisher<GameLogResponse, Error> {
+    func fetchPlayerGameLog(playerId: Int, limit: Int = AppConstants.recentGameCount) -> AnyPublisher<GameLogResponse, Error> {
         let url = URL(string: "\(baseURL)/people/\(playerId)/stats?stats=gameLog&limit=\(limit)&group=hitting")!
         
         return performRequest(url: url, responseType: GameLogResponse.self)

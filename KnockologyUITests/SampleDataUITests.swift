@@ -51,6 +51,9 @@ final class SampleDataUITests: XCTestCase {
         let detail = app.staticTexts["Only 6 at-bats against this pitcher. History is half the score, so treat it with caution."]
         XCTAssertTrue(detail.waitForExistence(timeout: 5))
         attachScreenshot(named: "detail")
+        XCTAssertTrue(app.staticTexts["Weight: 50%"].exists)
+        XCTAssertEqual(app.staticTexts.matching(identifier: "Weight: 15%").count, 3)
+        XCTAssertTrue(app.staticTexts["Weight: 5%"].exists)
     }
 
     @MainActor

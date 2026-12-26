@@ -145,16 +145,13 @@ class ScoreCalculator {
     }
     
     private func calculateOverallScore(_ components: ScoreComponents) -> Double {
-        let weights: [Double] = [0.5, 0.15, 0.15, 0.15, 0.05] // Historical, RecentPerf, SeasonBatting, Pitcher, Bullpen
-        let scores = [
-            components.historicalMatchupScore,
-            components.recentPerformanceScore,
-            components.seasonBattingScore,
-            components.pitcherEraScore,
-            components.bullpenScore
-        ]
+        typealias Weight = AppConstants.ScoreWeight
         
-        return zip(scores, weights).reduce(0) { $0 + ($1.0 * $1.1) }
+        return components.historicalMatchupScore * Weight.historicalMatchup
+            + components.recentPerformanceScore * Weight.recentPerformance
+            + components.seasonBattingScore * Weight.seasonBatting
+            + components.pitcherEraScore * Weight.pitcherERA
+            + components.bullpenScore * Weight.bullpen
     }
     
     private func determineFavorability(_ score: Double) -> MatchupScore.Favorability {

@@ -50,7 +50,7 @@ struct MatchupRowView: View {
                         
                         Text("(\(matchup.historicalStats.battingAverage, specifier: "%.3f"))")
                             .font(.caption)
-                            .foregroundColor(matchup.historicalStats.battingAverage > 0.300 ? .green : .primary)
+                            .foregroundColor(matchup.historicalStats.battingAverage > AppConstants.goodBattingAverage ? .green : .primary)
                     } else {
                         Text("No historical data")
                             .font(.caption)
@@ -145,14 +145,14 @@ struct ScoreIndicatorView: View {
 struct ScoreComponentRow: View {
     let title: String
     let score: Double
-    let weight: String
+    let weight: Double
     
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.subheadline)
-                Text("Weight: \(weight)")
+                Text("Weight: \(weight.formatted(.percent))")
                     .font(.caption)
                     .foregroundColor(.secondary)
             }

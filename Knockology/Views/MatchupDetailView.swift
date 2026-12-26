@@ -155,7 +155,7 @@ struct MatchupDetailView: View {
                         Spacer()
                         Text("\(stats.battingAverage, specifier: "%.3f")")
                             .fontWeight(.semibold)
-                            .foregroundColor(stats.battingAverage > 0.300 ? .green : .primary)
+                            .foregroundColor(stats.battingAverage > AppConstants.goodBattingAverage ? .green : .primary)
                     }
                     
                     HStack {
@@ -210,7 +210,7 @@ struct MatchupDetailView: View {
                     Spacer()
                     Text("\(recent.average, specifier: "%.3f")")
                         .fontWeight(.semibold)
-                        .foregroundColor(recent.average > 0.300 ? .green : .primary)
+                        .foregroundColor(recent.average > AppConstants.goodBattingAverage ? .green : .primary)
                 }
                 
                 HStack {
@@ -340,31 +340,31 @@ struct MatchupDetailView: View {
                 ScoreComponentRow(
                     title: "Historical Matchup",
                     score: components.historicalMatchupScore,
-                    weight: "50%"
+                    weight: AppConstants.ScoreWeight.historicalMatchup
                 )
                 
                 ScoreComponentRow(
                     title: "Recent Performance",
                     score: components.recentPerformanceScore,
-                    weight: "15%"
+                    weight: AppConstants.ScoreWeight.recentPerformance
                 )
                 
                 ScoreComponentRow(
                     title: "Season Batting Average",
                     score: components.seasonBattingScore,
-                    weight: "15%"
+                    weight: AppConstants.ScoreWeight.seasonBatting
                 )
                 
                 ScoreComponentRow(
                     title: "Pitcher Performances",
                     score: components.pitcherEraScore,
-                    weight: "15%"
+                    weight: AppConstants.ScoreWeight.pitcherERA
                 )
                 
                 ScoreComponentRow(
                     title: "Bullpen Weakness",
                     score: components.bullpenScore,
-                    weight: "5%"
+                    weight: AppConstants.ScoreWeight.bullpen
                 )
             }
         }

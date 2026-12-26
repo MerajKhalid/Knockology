@@ -74,9 +74,7 @@ struct StatsView: View {
     
     private var lastUpdatedText: String {
         if let lastUpdated = viewModel.lastUpdated {
-            let formatter = DateFormatter()
-            formatter.timeStyle = .short
-            return formatter.string(from: lastUpdated)
+            return lastUpdated.formatted(date: .omitted, time: .shortened)
         } else {
             return "Never"
         }

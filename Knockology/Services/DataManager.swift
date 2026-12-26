@@ -277,8 +277,6 @@ class DataManager: ObservableObject {
     ) -> AnyPublisher<Matchup?, Error> {
         
         let batterId = rosterPlayer.person.id
-        let batterName = rosterPlayer.person.fullName
-        
         
         // Keep fallbacks for batter stats (this is fine)
         let batterStatsPublisher = apiService.fetchPlayerBattingStats(playerId: batterId)
@@ -297,7 +295,7 @@ class DataManager: ObservableObject {
                     .eraseToAnyPublisher()
             }
         // Keep fallbacks for recent performance (this is fine)
-        let gameLogPublisher = apiService.fetchPlayerGameLog(playerId: batterId, limit: 10)
+        let gameLogPublisher = apiService.fetchPlayerGameLog(playerId: batterId)
             .catch { error -> AnyPublisher<GameLogResponse, Error> in
                 return Just(GameLogResponse(stats: nil))
                     .setFailureType(to: Error.self)
@@ -453,7 +451,7 @@ class DataManager: ObservableObject {
             )
         }
         
-        let recentGames = Array(splits.prefix(10)) // Last 10 games
+        let recentGames = Array(splits.prefix(AppConstants.recentGameCount))
         let totalAB = recentGames.reduce(0) { $0 + $1.stat.atBats }
         let totalHits = recentGames.reduce(0) { $0 + $1.stat.hits }
         let average = totalAB > 0 ? Double(totalHits) / Double(totalAB) : 0.0

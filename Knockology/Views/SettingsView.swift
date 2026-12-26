@@ -5,8 +5,8 @@ struct SettingsView: View {
     @ObservedObject private var notificationManager = NotificationManager.shared
     @AppStorage(SampleData.enabledKey) private var useSampleData = false
     @State private var enablePushNotifications = false
-    @State private var minScoreForAlerts: Double = 80
-    @State private var defaultMinAtBats: Int = 5
+    @State private var minScoreForAlerts = AppConstants.highScoreThreshold
+    @State private var defaultMinAtBats = AppConstants.minimumAtBatsDefault
     @State private var showCacheOptions = false
     
     var body: some View {
