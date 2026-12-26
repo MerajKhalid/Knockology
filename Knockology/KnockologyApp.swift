@@ -2,7 +2,7 @@
 import SwiftUI
 
 @main
-struct BattingMatchupApp: App {
+struct KnockologyApp: App {
     @StateObject private var notificationManager = NotificationManager.shared
     
     var body: some Scene {

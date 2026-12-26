@@ -1,13 +1,13 @@
 //
-//  MLBTrackerUITestsLaunchTests.swift
-//  MLBTrackerUITests
+//  KnockologyUITestsLaunchTests.swift
+//  KnockologyUITests
 //
 //  Created by Meraj Khalid on 6/9/25.
 //
 
 import XCTest
 
-final class MLBTrackerUITestsLaunchTests: XCTestCase {
+final class KnockologyUITestsLaunchTests: XCTestCase {
 
     override class var runsForEachTargetApplicationUIConfiguration: Bool {
         true

@@ -16,9 +16,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "8B2D105F2DF7E41900FDCED0"
-               BuildableName = "MLBTrackerScoring2.app"
-               BlueprintName = "MLBTrackerScoring2"
-               ReferencedContainer = "container:MLBTrackerScoring2.xcodeproj">
+               BuildableName = "Knockology.app"
+               BlueprintName = "Knockology"
+               ReferencedContainer = "container:Knockology.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -36,9 +36,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "8B2D106C2DF7E41A00FDCED0"
-               BuildableName = "MLBTrackerScoring2Tests.xctest"
-               BlueprintName = "MLBTrackerScoring2Tests"
-               ReferencedContainer = "container:MLBTrackerScoring2.xcodeproj">
+               BuildableName = "KnockologyTests.xctest"
+               BlueprintName = "KnockologyTests"
+               ReferencedContainer = "container:Knockology.xcodeproj">
             </BuildableReference>
          </TestableReference>
          <TestableReference
@@ -47,9 +47,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "8B2D10762DF7E41A00FDCED0"
-               BuildableName = "MLBTrackerScoring2UITests.xctest"
-               BlueprintName = "MLBTrackerScoring2UITests"
-               ReferencedContainer = "container:MLBTrackerScoring2.xcodeproj">
+               BuildableName = "KnockologyUITests.xctest"
+               BlueprintName = "KnockologyUITests"
+               ReferencedContainer = "container:Knockology.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -69,9 +69,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "8B2D105F2DF7E41900FDCED0"
-            BuildableName = "MLBTrackerScoring2.app"
-            BlueprintName = "MLBTrackerScoring2"
-            ReferencedContainer = "container:MLBTrackerScoring2.xcodeproj">
+            BuildableName = "Knockology.app"
+            BlueprintName = "Knockology"
+            ReferencedContainer = "container:Knockology.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -86,9 +86,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "8B2D105F2DF7E41900FDCED0"
-            BuildableName = "MLBTrackerScoring2.app"
-            BlueprintName = "MLBTrackerScoring2"
-            ReferencedContainer = "container:MLBTrackerScoring2.xcodeproj">
+            BuildableName = "Knockology.app"
+            BlueprintName = "Knockology"
+            ReferencedContainer = "container:Knockology.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

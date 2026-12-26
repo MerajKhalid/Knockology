@@ -164,7 +164,7 @@ class MLBStatsAPI {
     func performRequest<T: Codable>(url: URL, responseType: T.Type) -> AnyPublisher<T, Error> {
         var request = URLRequest(url: url)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue("BattingMatchupApp/1.0", forHTTPHeaderField: "User-Agent")
+        request.setValue("Knockology/1.0", forHTTPHeaderField: "User-Agent")
         request.timeoutInterval = 30.0
         
         print("🔍 DEBUG: API - Making request to: \(url)")

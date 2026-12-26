@@ -12,37 +12,37 @@
 			containerPortal = 8B2D10582DF7E41900FDCED0 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 8B2D105F2DF7E41900FDCED0;
-			remoteInfo = MLBTracker;
+			remoteInfo = Knockology;
 		};
 		8B2D10782DF7E41A00FDCED0 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 8B2D10582DF7E41900FDCED0 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 8B2D105F2DF7E41900FDCED0;
-			remoteInfo = MLBTracker;
+			remoteInfo = Knockology;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		8B2D10602DF7E41900FDCED0 /* MLBTrackerScoring2.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MLBTrackerScoring2.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		8B2D106D2DF7E41A00FDCED0 /* MLBTrackerScoring2Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MLBTrackerScoring2Tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		8B2D10772DF7E41A00FDCED0 /* MLBTrackerScoring2UITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MLBTrackerScoring2UITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		8B2D10602DF7E41900FDCED0 /* Knockology.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Knockology.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8B2D106D2DF7E41A00FDCED0 /* KnockologyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KnockologyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		8B2D10772DF7E41A00FDCED0 /* KnockologyUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KnockologyUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		8B2D10622DF7E41900FDCED0 /* MLBTracker */ = {
+		8B2D10622DF7E41900FDCED0 /* Knockology */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = MLBTracker;
+			path = Knockology;
 			sourceTree = "<group>";
 		};
-		8B2D10702DF7E41A00FDCED0 /* MLBTrackerTests */ = {
+		8B2D10702DF7E41A00FDCED0 /* KnockologyTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = MLBTrackerTests;
+			path = KnockologyTests;
 			sourceTree = "<group>";
 		};
-		8B2D107A2DF7E41A00FDCED0 /* MLBTrackerUITests */ = {
+		8B2D107A2DF7E41A00FDCED0 /* KnockologyUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = MLBTrackerUITests;
+			path = KnockologyUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -75,9 +75,9 @@
 		8B2D10572DF7E41900FDCED0 = {
 			isa = PBXGroup;
 			children = (
-				8B2D10622DF7E41900FDCED0 /* MLBTracker */,
-				8B2D10702DF7E41A00FDCED0 /* MLBTrackerTests */,
-				8B2D107A2DF7E41A00FDCED0 /* MLBTrackerUITests */,
+				8B2D10622DF7E41900FDCED0 /* Knockology */,
+				8B2D10702DF7E41A00FDCED0 /* KnockologyTests */,
+				8B2D107A2DF7E41A00FDCED0 /* KnockologyUITests */,
 				8B2D10612DF7E41900FDCED0 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -85,9 +85,9 @@
 		8B2D10612DF7E41900FDCED0 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				8B2D10602DF7E41900FDCED0 /* MLBTrackerScoring2.app */,
-				8B2D106D2DF7E41A00FDCED0 /* MLBTrackerScoring2Tests.xctest */,
-				8B2D10772DF7E41A00FDCED0 /* MLBTrackerScoring2UITests.xctest */,
+				8B2D10602DF7E41900FDCED0 /* Knockology.app */,
+				8B2D106D2DF7E41A00FDCED0 /* KnockologyTests.xctest */,
+				8B2D10772DF7E41A00FDCED0 /* KnockologyUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -95,9 +95,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		8B2D105F2DF7E41900FDCED0 /* MLBTrackerScoring2 */ = {
+		8B2D105F2DF7E41900FDCED0 /* Knockology */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 8B2D10812DF7E41A00FDCED0 /* Build configuration list for PBXNativeTarget "MLBTrackerScoring2" */;
+			buildConfigurationList = 8B2D10812DF7E41A00FDCED0 /* Build configuration list for PBXNativeTarget "Knockology" */;
 			buildPhases = (
 				8B2D105C2DF7E41900FDCED0 /* Sources */,
 				8B2D105D2DF7E41900FDCED0 /* Frameworks */,
@@ -108,18 +108,18 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				8B2D10622DF7E41900FDCED0 /* MLBTracker */,
+				8B2D10622DF7E41900FDCED0 /* Knockology */,
 			);
-			name = MLBTrackerScoring2;
+			name = Knockology;
 			packageProductDependencies = (
 			);
-			productName = MLBTracker;
-			productReference = 8B2D10602DF7E41900FDCED0 /* MLBTrackerScoring2.app */;
+			productName = Knockology;
+			productReference = 8B2D10602DF7E41900FDCED0 /* Knockology.app */;
 			productType = "com.apple.product-type.application";
 		};
-		8B2D106C2DF7E41A00FDCED0 /* MLBTrackerScoring2Tests */ = {
+		8B2D106C2DF7E41A00FDCED0 /* KnockologyTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 8B2D10842DF7E41A00FDCED0 /* Build configuration list for PBXNativeTarget "MLBTrackerScoring2Tests" */;
+			buildConfigurationList = 8B2D10842DF7E41A00FDCED0 /* Build configuration list for PBXNativeTarget "KnockologyTests" */;
 			buildPhases = (
 				8B2D10692DF7E41A00FDCED0 /* Sources */,
 				8B2D106A2DF7E41A00FDCED0 /* Frameworks */,
@@ -131,18 +131,18 @@
 				8B2D106F2DF7E41A00FDCED0 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				8B2D10702DF7E41A00FDCED0 /* MLBTrackerTests */,
+				8B2D10702DF7E41A00FDCED0 /* KnockologyTests */,
 			);
-			name = MLBTrackerScoring2Tests;
+			name = KnockologyTests;
 			packageProductDependencies = (
 			);
-			productName = MLBTrackerTests;
-			productReference = 8B2D106D2DF7E41A00FDCED0 /* MLBTrackerScoring2Tests.xctest */;
+			productName = KnockologyTests;
+			productReference = 8B2D106D2DF7E41A00FDCED0 /* KnockologyTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
-		8B2D10762DF7E41A00FDCED0 /* MLBTrackerScoring2UITests */ = {
+		8B2D10762DF7E41A00FDCED0 /* KnockologyUITests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 8B2D10872DF7E41A00FDCED0 /* Build configuration list for PBXNativeTarget "MLBTrackerScoring2UITests" */;
+			buildConfigurationList = 8B2D10872DF7E41A00FDCED0 /* Build configuration list for PBXNativeTarget "KnockologyUITests" */;
 			buildPhases = (
 				8B2D10732DF7E41A00FDCED0 /* Sources */,
 				8B2D10742DF7E41A00FDCED0 /* Frameworks */,
@@ -154,13 +154,13 @@
 				8B2D10792DF7E41A00FDCED0 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				8B2D107A2DF7E41A00FDCED0 /* MLBTrackerUITests */,
+				8B2D107A2DF7E41A00FDCED0 /* KnockologyUITests */,
 			);
-			name = MLBTrackerScoring2UITests;
+			name = KnockologyUITests;
 			packageProductDependencies = (
 			);
-			productName = MLBTrackerUITests;
-			productReference = 8B2D10772DF7E41A00FDCED0 /* MLBTrackerScoring2UITests.xctest */;
+			productName = KnockologyUITests;
+			productReference = 8B2D10772DF7E41A00FDCED0 /* KnockologyUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
@@ -186,7 +186,7 @@
 					};
 				};
 			};
-			buildConfigurationList = 8B2D105B2DF7E41900FDCED0 /* Build configuration list for PBXProject "MLBTrackerScoring2" */;
+			buildConfigurationList = 8B2D105B2DF7E41900FDCED0 /* Build configuration list for PBXProject "Knockology" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -200,9 +200,9 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				8B2D105F2DF7E41900FDCED0 /* MLBTrackerScoring2 */,
-				8B2D106C2DF7E41A00FDCED0 /* MLBTrackerScoring2Tests */,
-				8B2D10762DF7E41A00FDCED0 /* MLBTrackerScoring2UITests */,
+				8B2D105F2DF7E41900FDCED0 /* Knockology */,
+				8B2D106C2DF7E41A00FDCED0 /* KnockologyTests */,
+				8B2D10762DF7E41A00FDCED0 /* KnockologyUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -258,12 +258,12 @@
 /* Begin PBXTargetDependency section */
 		8B2D106F2DF7E41A00FDCED0 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 8B2D105F2DF7E41900FDCED0 /* MLBTrackerScoring2 */;
+			target = 8B2D105F2DF7E41900FDCED0 /* Knockology */;
 			targetProxy = 8B2D106E2DF7E41A00FDCED0 /* PBXContainerItemProxy */;
 		};
 		8B2D10792DF7E41A00FDCED0 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 8B2D105F2DF7E41900FDCED0 /* MLBTrackerScoring2 */;
+			target = 8B2D105F2DF7E41900FDCED0 /* Knockology */;
 			targetProxy = 8B2D10782DF7E41A00FDCED0 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -458,7 +458,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MLBTrackerScoring2.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/MLBTrackerScoring2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Knockology.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Knockology";
 			};
 			name = Debug;
 		};
@@ -476,7 +476,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MLBTrackerScoring2.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/MLBTrackerScoring2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Knockology.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Knockology";
 			};
 			name = Release;
 		};
@@ -492,7 +492,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = MLBTracker;
+				TEST_TARGET_NAME = Knockology;
 			};
 			name = Debug;
 		};
@@ -508,14 +508,14 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = MLBTracker;
+				TEST_TARGET_NAME = Knockology;
 			};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		8B2D105B2DF7E41900FDCED0 /* Build configuration list for PBXProject "MLBTrackerScoring2" */ = {
+		8B2D105B2DF7E41900FDCED0 /* Build configuration list for PBXProject "Knockology" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				8B2D107F2DF7E41A00FDCED0 /* Debug */,
@@ -524,7 +524,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		8B2D10812DF7E41A00FDCED0 /* Build configuration list for PBXNativeTarget "MLBTrackerScoring2" */ = {
+		8B2D10812DF7E41A00FDCED0 /* Build configuration list for PBXNativeTarget "Knockology" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				8B2D10822DF7E41A00FDCED0 /* Debug */,
@@ -533,7 +533,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		8B2D10842DF7E41A00FDCED0 /* Build configuration list for PBXNativeTarget "MLBTrackerScoring2Tests" */ = {
+		8B2D10842DF7E41A00FDCED0 /* Build configuration list for PBXNativeTarget "KnockologyTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				8B2D10852DF7E41A00FDCED0 /* Debug */,
@@ -542,7 +542,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		8B2D10872DF7E41A00FDCED0 /* Build configuration list for PBXNativeTarget "MLBTrackerScoring2UITests" */ = {
+		8B2D10872DF7E41A00FDCED0 /* Build configuration list for PBXNativeTarget "KnockologyUITests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				8B2D10882DF7E41A00FDCED0 /* Debug */,
