@@ -11,6 +11,7 @@ class MatchupListViewModel: ObservableObject {
     @Published var selectedFavorability: MatchupScore.Favorability?
     @Published var sortBy: SortOption = .score
     @Published var lastUpdated: Date?
+    @Published private(set) var isShowingSampleData = false
     
     // Make dataManager accessible for testing
     let dataManager: DataManager
@@ -60,6 +61,10 @@ class MatchupListViewModel: ObservableObject {
         
         dataManager.$lastUpdated
             .assign(to: \.lastUpdated, on: self)
+            .store(in: &cancellables)
+        
+        dataManager.$isShowingSampleData
+            .assign(to: \.isShowingSampleData, on: self)
             .store(in: &cancellables)
         
         // Auto-filter when properties change

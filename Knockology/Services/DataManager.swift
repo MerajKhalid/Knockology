@@ -7,15 +7,22 @@ class DataManager: ObservableObject {
     @Published var isLoading = false
     @Published var error: Error?
     @Published var lastUpdated: Date?
+    @Published private(set) var isShowingSampleData = false
     @Published var bullpenRankings: [TeamBullpenRanking] = []
     
     let apiService = MLBStatsAPI.shared
     private let scoreCalculator = ScoreCalculator()
     private var cancellables = Set<AnyCancellable>()
+    private var matchupsRequest: AnyCancellable?
+    private let alwaysUseSampleData: Bool
     let cacheManager = CacheManager()
     
-    init() {
-        loadBullpenRankings()
+    /// Pass `alwaysUseSampleData: true` in previews and tests to avoid all network requests.
+    init(alwaysUseSampleData: Bool = false) {
+        self.alwaysUseSampleData = alwaysUseSampleData
+        if !alwaysUseSampleData {
+            loadBullpenRankings()
+        }
     }
     
     // MARK: - DEBUG API RESPONSES
@@ -25,6 +32,20 @@ class DataManager: ObservableObject {
     // MARK: - MAIN LOADING METHOD - NO ERA FALLBACKS
     
     func loadTodaysMatchups() {
+        // Stop any earlier load so it can't replace what is loaded now.
+        matchupsRequest?.cancel()
+        
+        if alwaysUseSampleData || SampleData.isEnabled {
+            showSampleData()
+            return
+        }
+        
+        if isShowingSampleData {
+            matchups = []
+            lastUpdated = nil
+            isShowingSampleData = false
+        }
+        
         isLoading = true
         error = nil
         
@@ -50,7 +71,7 @@ class DataManager: ObservableObject {
             }
             .receive(on: DispatchQueue.main)
         
-        let cancellable = publisher.sink(
+        matchupsRequest = publisher.sink(
             receiveCompletion: { completion in
                 self.isLoading = false
                 switch completion {
@@ -67,8 +88,14 @@ class DataManager: ObservableObject {
                 // Log sample matchups with REAL ERA values
             }
         )
-        
-        cancellable.store(in: &cancellables)
+    }
+    
+    private func showSampleData() {
+        matchups = SampleData.matchups
+        lastUpdated = Date()
+        error = nil
+        isLoading = false
+        isShowingSampleData = true
     }
     
     // MARK: - NO ERA FALLBACKS Process Games Method
@@ -519,118 +546,6 @@ class DataManager: ObservableObject {
         case "Designated Hitter": return "DH"
         default: return "POS"
         }
-    }
-    
-    func testSimpleFlow() {
-        print("🔍 SIMPLE TEST: Starting...")
-        
-        // Just test creating ONE matchup manually
-        let testPlayer = Player(id: 1, name: "Test Batter", team: "Test Team", position: "OF", battingAverage: 0.300, homeRuns: 10, rbi: 30, hits: 50, atBats: 167, games: 50)
-        
-        let testPitcher = Pitcher(id: 2, name: "Test Pitcher", team: "Other Team", era: 3.50, wins: 5, losses: 3, strikeouts: 60, walks: 20, innings: 80, whip: 1.20)
-        
-        let testMatchup = Matchup(
-            batter: testPlayer,
-            pitcher: testPitcher,
-            historicalStats: HistoricalMatchup(atBats: 10, hits: 3, homeRuns: 1, battingAverage: 0.300, sluggingPercentage: 0.500),
-            recentPerformance: RecentPerformance(games: 10, hits: 12, atBats: 35, average: 0.343, gameLog: [
-                GamePerformance(atBats: 4, hits: 2),
-                GamePerformance(atBats: 3, hits: 1),
-                GamePerformance(atBats: 4, hits: 1)
-            ]),
-            bullpenStats: BullpenStats(teamName: "Other Team", hitsAllowed: 400, inningsPitched: 500, era: 4.00, whip: 1.30, rank: 15, hitsPerNineInnings: 9.0),
-            calculatedScore: MatchupScore(overallScore: 75, favorability: .favorable, components: ScoreComponents(historicalMatchupScore: 70, recentPerformanceScore: 80, seasonBattingScore: 75, pitcherEraScore: 75, bullpenScore: 70))
-        )
-        
-        print("🔍 SIMPLE TEST: Created test matchup")
-        DispatchQueue.main.async {
-            self.matchups = [testMatchup]
-            print("🔍 SIMPLE TEST: Set matchups array to 1 item")
-        }
-    }
-    
-    // MARK: - Test Data Method (keep for fallback)
-    
-    func loadTestMatchups() {
-        print("🔍 DEBUG: Loading test matchups...")
-        isLoading = true
-        error = nil
-        
-        let testMatchups = createTestMatchups()
-        
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-            self.matchups = testMatchups
-            self.lastUpdated = Date()
-            self.isLoading = false
-        }
-    }
-    
-    private func createTestMatchups() -> [Matchup] {
-        // Keep existing test data creation for fallback
-        let testPlayers = [
-            Player(id: 1, name: "Aaron Judge", team: "New York Yankees", position: "RF", battingAverage: 0.311, homeRuns: 37, rbi: 101, hits: 144, atBats: 463, games: 133),
-            Player(id: 2, name: "Mookie Betts", team: "Los Angeles Dodgers", position: "RF", battingAverage: 0.289, homeRuns: 19, rbi: 75, hits: 134, atBats: 464, games: 116)
-        ]
-        
-        let testPitchers = [
-            Pitcher(id: 101, name: "Gerrit Cole", team: "New York Yankees", era: 2.78, wins: 15, losses: 4, strikeouts: 204, walks: 34, innings: 168.2, whip: 1.14)
-        ]
-        
-        var matchups: [Matchup] = []
-        
-        for player in testPlayers {
-            for pitcher in testPitchers {
-                let historical = HistoricalMatchup(
-                    atBats: 15,
-                    hits: 4,
-                    homeRuns: 1,
-                    battingAverage: 0.267,
-                    sluggingPercentage: 0.467
-                )
-                
-                let recent = RecentPerformance(
-                    games: 10,
-                    hits: 12,
-                    atBats: 35,
-                    average: 0.343,
-                    gameLog: [
-                        GamePerformance(atBats: 4, hits: 2),
-                        GamePerformance(atBats: 3, hits: 1),
-                        GamePerformance(atBats: 4, hits: 1),
-                        // Add more test games as needed
-                    ]
-                )
-                
-                let bullpen = BullpenStats(
-                    teamName: pitcher.team,
-                    hitsAllowed: 380,
-                    inningsPitched: 500,
-                    era: 3.45,
-                    whip: 1.25,
-                    rank: 8,
-                    hitsPerNineInnings: 8.5
-                )
-                
-                let calculatedScore = scoreCalculator.calculateMatchupScore(
-                    historicalStats: historical,
-                    recentPerformance: recent,
-                    seasonBattingAverage: player.battingAverage,
-                    pitcher: pitcher,
-                    bullpenStats: bullpen
-                )
-                
-                matchups.append(Matchup(
-                    batter: player,
-                    pitcher: pitcher,
-                    historicalStats: historical,
-                    recentPerformance: recent,
-                    bullpenStats: bullpen,
-                    calculatedScore: calculatedScore
-                ))
-            }
-        }
-        
-        return matchups
     }
     
     // MARK: - Bullpen Rankings (unchanged)

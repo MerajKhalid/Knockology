@@ -369,3 +369,9 @@ struct MatchupDetailView: View {
         .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 }
+
+#Preview("Sample data") {
+    NavigationStack {
+        MatchupDetailView(matchup: SampleData.matchups[0])
+    }
+}

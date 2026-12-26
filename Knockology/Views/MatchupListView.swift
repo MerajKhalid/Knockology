@@ -20,6 +20,11 @@ struct MatchupListView: View {
             .padding()
             .background(Color.gray.opacity(0.1))
             
+            if viewModel.isShowingSampleData {
+                SampleDataBanner()
+                    .padding(.horizontal)
+            }
+            
             // Main content
             Group {
                 if viewModel.isLoading {
@@ -65,5 +70,13 @@ struct MatchupListView: View {
         .refreshable {
             viewModel.loadMatchups()
         }
+    }
+}
+
+#Preview("Sample data") {
+    let viewModel = MatchupListViewModel(dataManager: DataManager(alwaysUseSampleData: true))
+    viewModel.loadMatchups()
+    return NavigationStack {
+        MatchupListView(viewModel: viewModel)
     }
 }

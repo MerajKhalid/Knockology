@@ -3,6 +3,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @ObservedObject private var notificationManager = NotificationManager.shared
+    @AppStorage(SampleData.enabledKey) private var useSampleData = false
     @State private var enablePushNotifications = false
     @State private var minScoreForAlerts: Double = 80
     @State private var defaultMinAtBats: Int = 5
@@ -35,6 +36,14 @@ struct SettingsView: View {
                 
                 Section(header: Text("Default Filters")) {
                     Stepper("Default Min At-Bats: \(defaultMinAtBats)", value: $defaultMinAtBats, in: 0...25, step: 1)
+                }
+                
+                Section {
+                    Toggle("Use Sample Data", isOn: $useSampleData)
+                } header: {
+                    Text("Sample Data")
+                } footer: {
+                    Text("Shows made-up games so you can try the app when no games are scheduled.")
                 }
                 
                 Section(header: Text("Data & Cache")) {

@@ -8,6 +8,10 @@ struct StatsView: View {
         NavigationView {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
+                    if viewModel.isShowingSampleData {
+                        SampleDataBanner()
+                    }
+                    
                     // Summary Cards
                     HStack(spacing: 15) {
                         StatCard(
