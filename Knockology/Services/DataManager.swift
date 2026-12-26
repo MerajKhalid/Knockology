@@ -2,34 +2,38 @@
 import Foundation
 import Combine
 
+/// Holds today's matchups and the state of loading them.
+@MainActor
 class DataManager: ObservableObject {
     @Published var matchups: [Matchup] = []
-    @Published var isLoading = false
-    @Published var error: Error?
-    @Published var lastUpdated: Date?
+    @Published private(set) var isLoading = false
+    @Published private(set) var error: Error?
+    @Published private(set) var lastUpdated: Date?
     @Published private(set) var isShowingSampleData = false
-    @Published var bullpenRankings: [TeamBullpenRanking] = []
     
-    private let apiService = MLBStatsAPI.shared
-    private let scoreCalculator = ScoreCalculator()
-    private var cancellables = Set<AnyCancellable>()
-    private var matchupsRequest: AnyCancellable?
+    private let loader: MatchupLoader
+    private let cacheManager: CacheManager
     private let alwaysUseSampleData: Bool
-    let cacheManager = CacheManager()
+    private var loadTask: Task<Void, Never>?
+    private var rankingsTask: Task<[TeamBullpenRanking], Never>?
     
     /// Pass `alwaysUseSampleData: true` in previews and tests to avoid all network requests.
-    init(alwaysUseSampleData: Bool = false) {
+    init(
+        alwaysUseSampleData: Bool = false,
+        api: MLBStatsAPI = .shared,
+        cacheManager: CacheManager = CacheManager()
+    ) {
         self.alwaysUseSampleData = alwaysUseSampleData
+        self.loader = MatchupLoader(api: api)
+        self.cacheManager = cacheManager
         if !alwaysUseSampleData {
-            loadBullpenRankings()
+            rankingsTask = Task { await Self.loadBullpenRankings(api: api, cacheManager: cacheManager) }
         }
     }
     
-    // MARK: - MAIN LOADING METHOD - NO ERA FALLBACKS
-    
     func loadTodaysMatchups() {
         // Stop any earlier load so it can't replace what is loaded now.
-        matchupsRequest?.cancel()
+        loadTask?.cancel()
         
         if alwaysUseSampleData || SampleData.isEnabled {
             showSampleData()
@@ -44,37 +48,21 @@ class DataManager: ObservableObject {
         
         isLoading = true
         error = nil
-        
         cacheManager.clearCache()
         
-        let publisher = request { try await $0.fetchGames() }
-            .flatMap { (scheduleResponse: MLBScheduleResponse) -> AnyPublisher<[Matchup], Error> in
-                
-                guard !scheduleResponse.dates.isEmpty else {
-                    return Just<[Matchup]>([]).setFailureType(to: Error.self).eraseToAnyPublisher()
-                }
-                
-                let games = scheduleResponse.dates.first?.games ?? []
-                
-                return self.processGamesWithNoERAFallbacks(games)
+        loadTask = Task {
+            do {
+                let data = try await loader.loadMatchupData()
+                let builder = MatchupBuilder(bullpenRankings: await rankingsTask?.value ?? [])
+                guard !Task.isCancelled else { return }
+                matchups = data.compactMap(builder.matchup)
+                lastUpdated = Date()
+            } catch {
+                guard !Task.isCancelled else { return }
+                self.error = error
             }
-            .receive(on: DispatchQueue.main)
-        
-        matchupsRequest = publisher.sink(
-            receiveCompletion: { completion in
-                self.isLoading = false
-                switch completion {
-                case .failure(let error):
-                    self.error = error
-                case .finished:
-                    break
-                }
-            },
-            receiveValue: { matchups in
-                self.matchups = matchups
-                self.lastUpdated = Date()
-            }
-        )
+            isLoading = false
+        }
     }
     
     private func showSampleData() {
@@ -85,466 +73,11 @@ class DataManager: ObservableObject {
         isShowingSampleData = true
     }
     
-    // MARK: - NO ERA FALLBACKS Process Games Method
-    
-    private func processGamesWithNoERAFallbacks(_ games: [Game]) -> AnyPublisher<[Matchup], Error> {
-        
-        let validGames = games.filter { game in
-            let validStatuses = ["S", "P", "I", "W", "F", "PW"]
-            let hasPitchers = game.teams.away.probablePitcher != nil && game.teams.home.probablePitcher != nil
-            let isValid = validStatuses.contains(game.status.statusCode) && hasPitchers
-            return isValid
-        }
-        
-        
-        if validGames.isEmpty {
-            return Just<[Matchup]>([]).setFailureType(to: Error.self).eraseToAnyPublisher()
-        }
-        
-        // Create publishers for each game's matchups with NO ERA FALLBACKS
-        let gamePublishers = validGames.map { game -> AnyPublisher<[Matchup], Error> in
-            guard let awayPitcher = game.teams.away.probablePitcher,
-                  let homePitcher = game.teams.home.probablePitcher else {
-                return Just<[Matchup]>([]).setFailureType(to: Error.self).eraseToAnyPublisher()
-            }
-            
-            
-            // CHANGED: NO FALLBACKS FOR PITCHER STATS - REAL ERA OR NOTHING
-            let awayPitcherStatsPublisher = self.request { try await $0.fetchPitcherStats(pitcherId: awayPitcher.id) }
-                .catch { error -> AnyPublisher<PitcherStatsResponse, Error> in
-                    // Return empty response instead of trying other seasons
-                    return Just(PitcherStatsResponse(people: nil))
-                        .setFailureType(to: Error.self)
-                        .eraseToAnyPublisher()
-                }
-            
-            let homePitcherStatsPublisher = self.request { try await $0.fetchPitcherStats(pitcherId: homePitcher.id) }
-                .catch { error -> AnyPublisher<PitcherStatsResponse, Error> in
-                    return Just(PitcherStatsResponse(people: nil))
-                        .setFailureType(to: Error.self)
-                        .eraseToAnyPublisher()
-                }
-            
-            return Publishers.Zip(awayPitcherStatsPublisher, homePitcherStatsPublisher)
-                .flatMap { awayPitcherResponse, homePitcherResponse -> AnyPublisher<[Matchup], Error> in
-                    
-                    // CHANGED: Create pitcher objects with NO FALLBACKS
-                    let realAwayPitcher = self.createPitcherWithRealERAOnly(
-                        from: awayPitcherResponse,
-                        originalPitcher: awayPitcher,
-                        teamName: game.teams.away.team.name
-                    )
-                    let realHomePitcher = self.createPitcherWithRealERAOnly(
-                        from: homePitcherResponse,
-                        originalPitcher: homePitcher,
-                        teamName: game.teams.home.team.name
-                    )
-                    
-                    // Create matchups - keep fallbacks for historical data (that's fine)
-                    let homeMatchupsPublisher = self.createMatchupsForTeam(
-                        batterTeam: game.teams.home.team,
-                        pitcher: realAwayPitcher
-                    )
-                    
-                    let awayMatchupsPublisher = self.createMatchupsForTeam(
-                        batterTeam: game.teams.away.team,
-                        pitcher: realHomePitcher
-                    )
-                    
-                    return Publishers.Zip(homeMatchupsPublisher, awayMatchupsPublisher)
-                        .map { homeMatchups, awayMatchups in
-                            return homeMatchups + awayMatchups
-                        }
-                        .eraseToAnyPublisher()
-                }
-                .eraseToAnyPublisher()
-        }
-        
-        return Publishers.MergeMany(gamePublishers)
-            .collect()
-            .map { arrayOfMatchupArrays in
-                let allMatchups = arrayOfMatchupArrays.flatMap { $0 }
-                return allMatchups
-            }
-            .eraseToAnyPublisher()
-    }
-    
-    // MARK: - REAL ERA ONLY Pitcher Creation
-    
-    private func createPitcherWithRealERAOnly(
-        from response: PitcherStatsResponse,
-        originalPitcher: ProbablePitcher,
-        teamName: String
-    ) -> Pitcher {
-        
-        
-        guard let pitcherInfo = response.people?.first else {
-            return createPitcherWithNoERA(originalPitcher: originalPitcher, teamName: teamName)
-        }
-        
-        
-        // Check if we have real stats
-        if let stats = response.people?.first?.stats?.first?.splits.first?.stat {
-            
-            
-            // CHANGED: Only use REAL ERA data, no defaults
-            if stats.era > 0.0 {
-                let pitcher = Pitcher(
-                    id: pitcherInfo.id,
-                    name: pitcherInfo.fullName,
-                    team: pitcherInfo.currentTeam?.name ?? teamName,
-                    era: stats.era,
-                    wins: stats.wins,
-                    losses: stats.losses,
-                    strikeouts: stats.strikeOuts,
-                    walks: stats.baseOnBalls,
-                    innings: stats.inningsPitched,
-                    whip: stats.whip
-                )
-                
-                return pitcher
-            } else {
-                return createPitcherWithNoERA(originalPitcher: originalPitcher, teamName: teamName)
-            }
-            
-        } else {
-            return createPitcherWithNoERA(originalPitcher: originalPitcher, teamName: teamName)
-        }
-    }
-    
-    // CHANGED: No default ERA, use 0.0 to clearly indicate missing data
-    private func createPitcherWithNoERA(originalPitcher: ProbablePitcher, teamName: String) -> Pitcher {
-        return Pitcher(
-            id: originalPitcher.id,
-            name: originalPitcher.fullName,
-            team: teamName,
-            era: 0.0, // Use 0.0 to clearly indicate missing data - NO MORE 4.50 DEFAULTS
-            wins: 0,
-            losses: 0,
-            strikeouts: 0,
-            walks: 0,
-            innings: 0,
-            whip: 0.0
-        )
-    }
-    
-    // MARK: - Create Matchups Method (Keep fallbacks for historical data)
-    
-    private func createMatchupsForTeam(
-        batterTeam: BasicTeam,
-        pitcher: Pitcher
-    ) -> AnyPublisher<[Matchup], Error> {
-        
-        
-        return request { try await $0.fetchTeamRoster(teamId: batterTeam.id) }
-            .flatMap { rosterResponse -> AnyPublisher<[Matchup], Error> in
-    
-                // Filter for position players only
-                let batters = rosterResponse.roster.filter { player in
-                    player.position.type != "Pitcher"
-                }
-                
-                
-                // Take top 4-6 batters to manage API load
-                let topBatters = batters
-                
-                // Create publishers to fetch stats for each batter
-                let batterPublishers = topBatters.map { rosterPlayer -> AnyPublisher<Matchup?, Error> in
-                    return self.createSingleMatchup(
-                        rosterPlayer: rosterPlayer,
-                        batterTeam: batterTeam,
-                        pitcher: pitcher
-                    )
-                }
-                
-                return Publishers.MergeMany(batterPublishers)
-                    .collect()
-                    .map { optionalMatchups in
-                        let realMatchups = optionalMatchups.compactMap { $0 }
-                        return realMatchups
-                    }
-                    .eraseToAnyPublisher()
-            }
-            .eraseToAnyPublisher()
-    }
-    
-    // MARK: - Create Single Matchup (Keep fallbacks for batter data)
-    
-    private func createSingleMatchup(
-        rosterPlayer: RosterPlayer,
-        batterTeam: BasicTeam,
-        pitcher: Pitcher
-    ) -> AnyPublisher<Matchup?, Error> {
-        
-        let batterId = rosterPlayer.person.id
-        
-        // Keep fallbacks for batter stats (this is fine)
-        let batterStatsPublisher = request { try await $0.fetchPlayerBattingStats(playerId: batterId) }
-            .catch { error -> AnyPublisher<PlayerStatsResponse, Error> in
-                return Just(PlayerStatsResponse(people: nil))
-                    .setFailureType(to: Error.self)
-                    .eraseToAnyPublisher()
-            }
-        
-        // Keep fallbacks for historical matchup data (this is fine)
-
-        let vsStatsPublisher = request { try await $0.fetchBatterVsPitcherStats(batterId: batterId, pitcherId: pitcher.id) }
-            .catch { error -> AnyPublisher<BatterVsPitcherResponse, Error> in
-                return Just(BatterVsPitcherResponse(stats: nil))
-                    .setFailureType(to: Error.self)
-                    .eraseToAnyPublisher()
-            }
-        // Keep fallbacks for recent performance (this is fine)
-        let gameLogPublisher = request { try await $0.fetchPlayerGameLog(playerId: batterId) }
-            .catch { error -> AnyPublisher<GameLogResponse, Error> in
-                return Just(GameLogResponse(stats: nil))
-                    .setFailureType(to: Error.self)
-                    .eraseToAnyPublisher()
-            }
-        
-        return Publishers.Zip3(batterStatsPublisher, vsStatsPublisher, gameLogPublisher)
-            .map { batterResponse, vsResponse, gameLogResponse -> Matchup? in
-                
-                // Create player object
-                guard let realPlayer = self.createPlayer(
-                    from: batterResponse,
-                    rosterPlayer: rosterPlayer,
-                    batterTeam: batterTeam
-                ) else {
-                    return nil
-                }
-                
-                // Create historical matchup (keep fallbacks)
-                let realHistorical = self.createHistoricalMatchup(from: vsResponse, expectedBatterId: batterId, expectedPitcherId:pitcher.id)
-                
-                // Create recent performance (keep fallbacks)
-                let realRecent = self.createRecentPerformance(from: gameLogResponse)
-                
-                // Get bullpen stats
-                let bullpenStats = self.getBullpenStatsForTeam(pitcher.team)
-                
-                // Calculate score
-                let calculatedScore = self.scoreCalculator.calculateMatchupScore(
-                    historicalStats: realHistorical,
-                    recentPerformance: realRecent,
-                    seasonBattingAverage: realPlayer.battingAverage,  // New parameter
-                    pitcher: pitcher,
-                    bullpenStats: bullpenStats
-                )
-                
-                let matchup = Matchup(
-                    batter: realPlayer,
-                    pitcher: pitcher,
-                    historicalStats: realHistorical,
-                    recentPerformance: realRecent,
-                    bullpenStats: bullpenStats,
-                    calculatedScore: calculatedScore
-                )
-                
-                
-                return matchup
-            }
-            .catch { error -> AnyPublisher<Matchup?, Error> in
-                return Just<Matchup?>(nil).setFailureType(to: Error.self).eraseToAnyPublisher()
-            }
-            .eraseToAnyPublisher()
-    }
-    
-    // MARK: - Create Data Objects (Keep existing fallback logic for non-ERA data)
-    
-    private func createPlayer(
-        from response: PlayerStatsResponse,
-        rosterPlayer: RosterPlayer,
-        batterTeam: BasicTeam
-    ) -> Player? {
-        
-        guard let playerInfo = response.people?.first else {
-            return nil
-        }
-        
-        // Keep fallbacks for batter stats
-        let stats = response.people?.first?.stats?.first?.splits.first?.stat ?? PlayerBattingStats.empty
-        
-        let player = Player(
-            id: playerInfo.id,
-            name: playerInfo.fullName,
-            team: batterTeam.name,
-            position: self.getPositionAbbreviation(rosterPlayer.position.type),
-            battingAverage: stats.avg,
-            homeRuns: stats.homeRuns,
-            rbi: stats.rbi,
-            hits: stats.hits,
-            atBats: stats.atBats,
-            games: stats.gamesPlayed
-        )
-        
-        return player
-    }
-    
-    private func createHistoricalMatchup(from response: BatterVsPitcherResponse, expectedBatterId: Int, expectedPitcherId: Int) -> HistoricalMatchup {
-        guard let allStatGroups = response.stats, !allStatGroups.isEmpty else {
-            return HistoricalMatchup(atBats: 0, hits: 0, homeRuns: 0, battingAverage: 0.0, sluggingPercentage: 0.0)
-        }
-        
-        // Look for the "vsPlayerTotal" group first (most reliable - avoids double counting)
-        for statGroup in allStatGroups {
-            if statGroup.type?.displayName == "vsPlayerTotal",
-               let firstSplit = statGroup.splits.first {
-                
-                // VERIFY the data belongs to the correct players
-                let actualBatterId = firstSplit.batter?.id ?? -1
-                let actualPitcherId = firstSplit.pitcher?.id ?? -1
-                
-                if actualBatterId == expectedBatterId && actualPitcherId == expectedPitcherId {
-                    let stats = firstSplit.stat
-                    return HistoricalMatchup(
-                        atBats: stats.atBats,
-                        hits: stats.hits,
-                        homeRuns: stats.homeRuns,
-                        battingAverage: stats.avg,
-                        sluggingPercentage: stats.slg
-                    )
-                }
-            }
-        }
-        
-        // Fallback: sum individual years from "vsPlayer" group only (with verification)
-        var totalAtBats = 0
-        var totalHits = 0
-        var totalHomeRuns = 0
-        
-        for statGroup in allStatGroups {
-            if statGroup.type?.displayName == "vsPlayer" {
-                for split in statGroup.splits {
-                    // Verify each split belongs to correct players
-                    let actualBatterId = split.batter?.id ?? -1
-                    let actualPitcherId = split.pitcher?.id ?? -1
-                    
-                    if actualBatterId == expectedBatterId && actualPitcherId == expectedPitcherId {
-                        totalAtBats += split.stat.atBats
-                        totalHits += split.stat.hits
-                        totalHomeRuns += split.stat.homeRuns
-                    }
-                }
-            }
-        }
-        
-        let battingAverage = totalAtBats > 0 ? Double(totalHits) / Double(totalAtBats) : 0.0
-        
-        return HistoricalMatchup(
-            atBats: totalAtBats,
-            hits: totalHits,
-            homeRuns: totalHomeRuns,
-            battingAverage: battingAverage,
-            sluggingPercentage: battingAverage // Simplified
-        )
-    }
-    
-    private func createRecentPerformance(from response: GameLogResponse) -> RecentPerformance {
-        guard let splits = response.stats?.first?.splits, !splits.isEmpty else {
-            return RecentPerformance(
-                games: 0,
-                hits: 0,
-                atBats: 0,
-                average: 0.0,
-                gameLog: []
-            )
-        }
-        
-        let recentGames = Array(splits.prefix(AppConstants.recentGameCount))
-        let totalAB = recentGames.reduce(0) { $0 + $1.stat.atBats }
-        let totalHits = recentGames.reduce(0) { $0 + $1.stat.hits }
-        let average = totalAB > 0 ? Double(totalHits) / Double(totalAB) : 0.0
-        
-        // Create game log for new scoring system
-        let gameLog = recentGames.map { split in
-            GamePerformance(atBats: split.stat.atBats, hits: split.stat.hits)
-        }
-        
-        return RecentPerformance(
-            games: recentGames.count,
-            hits: totalHits,
-            atBats: totalAB,
-            average: average,
-            gameLog: gameLog
-        )
-    }
-    
-    
-    private func getBullpenStatsForTeam(_ teamName: String) -> BullpenStats {
-        // Use cached bullpen rankings or create default
-        let teamRanking = bullpenRankings.first { $0.teamName == teamName }
-        
-        return BullpenStats(
-            teamName: teamName,
-            hitsAllowed: Int(teamRanking?.stats.hits ?? 400),
-            inningsPitched: teamRanking?.stats.inningsPitched ?? 500,
-            era: teamRanking?.stats.era ?? 4.00,
-            whip: teamRanking?.stats.whip ?? 1.30,
-            rank: teamRanking?.rank ?? 15,
-            hitsPerNineInnings: teamRanking?.stats.hitsPerNineInnings ?? 9.0
-        )
-    }
-    
-    // MARK: - Helper Methods
-    
-    /// Runs an async API call as a publisher that delivers on the main queue. Temporary, until loading here is async too.
-    private func request<Response>(
-        _ call: @escaping (MLBStatsAPI) async throws -> Response
-    ) -> AnyPublisher<Response, Error> {
-        let api = apiService
-        return Deferred {
-            var task: Task<Void, Never>?
-            return Future<Response, Error> { promise in
-                task = Task {
-                    do {
-                        promise(.success(try await call(api)))
-                    } catch {
-                        promise(.failure(error))
-                    }
-                }
-            }
-            .handleEvents(receiveCancel: { task?.cancel() })
-        }
-        .receive(on: DispatchQueue.main)
-        .eraseToAnyPublisher()
-    }
-    
-    private func getPositionAbbreviation(_ positionType: String) -> String {
-        switch positionType {
-        case "Infielder": return "IF"
-        case "Outfielder": return "OF"
-        case "Catcher": return "C"
-        case "First Baseman": return "1B"
-        case "Second Baseman": return "2B"
-        case "Third Baseman": return "3B"
-        case "Shortstop": return "SS"
-        case "Left Fielder": return "LF"
-        case "Center Fielder": return "CF"
-        case "Right Fielder": return "RF"
-        case "Designated Hitter": return "DH"
-        default: return "POS"
-        }
-    }
-    
-    // MARK: - Bullpen Rankings (unchanged)
-    
-    private func loadBullpenRankings() {
-        if let cached = cacheManager.getCachedBullpenRankings() {
-            self.bullpenRankings = cached
-        }
-        
-        let publisher = request { try await $0.fetchAllTeamBullpenRankings() }
-            .receive(on: DispatchQueue.main)
-        
-        let cancellable = publisher.sink(
-            receiveCompletion: { _ in },
-            receiveValue: { rankings in
-                self.bullpenRankings = rankings
-                self.cacheManager.cacheBullpenRankings(rankings)
-            }
-        )
-        
-        cancellable.store(in: &cancellables)
+    /// Falls back to the last saved rankings when the request fails.
+    private static func loadBullpenRankings(api: MLBStatsAPI, cacheManager: CacheManager) async -> [TeamBullpenRanking] {
+        let cached = cacheManager.getCachedBullpenRankings() ?? []
+        guard let rankings = try? await api.fetchAllTeamBullpenRankings() else { return cached }
+        cacheManager.cacheBullpenRankings(rankings)
+        return rankings
     }
 }

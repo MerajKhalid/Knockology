@@ -2,11 +2,15 @@
 import Foundation
 
 class CacheManager {
-    private let userDefaults = UserDefaults.standard
+    private let userDefaults: UserDefaults
     private let matchupsKey = "cached_matchups"
     private let bullpenRankingsKey = "cached_bullpen_rankings"
     private let cacheTimestampKey = "cache_timestamp"
     private let cacheExpirationInterval: TimeInterval = 300 // 5 minutes
+    
+    init(userDefaults: UserDefaults = .standard) {
+        self.userDefaults = userDefaults
+    }
     
     func cacheMatchups(_ matchups: [Matchup]) {
         if let data = try? JSONEncoder().encode(matchups) {

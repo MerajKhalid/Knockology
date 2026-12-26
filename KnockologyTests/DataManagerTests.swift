@@ -1,0 +1,172 @@
+import Foundation
+import Testing
+@testable import Knockology
+
+extension StubbedNetworkTests {
+/// Loads one made-up game: Away (pitcher 100, batters 11 and 12) at Home (pitcher 200, batter 21).
+@MainActor
+struct DataManagerTests {
+    private static let responses: [(path: String, body: String)] = [
+        ("/schedule?", #"""
+        {"dates":[{"games":[
+        {"gamePk":1,"status":{"statusCode":"S","detailedState":"Scheduled"},"teams":{
+        "away":{"team":{"id":10,"name":"Away"},"probablePitcher":{"id":100,"fullName":"Away Pitcher"}},
+        "home":{"team":{"id":20,"name":"Home"},"probablePitcher":{"id":200,"fullName":"Home Pitcher"}}}},
+        {"gamePk":2,"status":{"statusCode":"S","detailedState":"Scheduled"},"teams":{
+        "away":{"team":{"id":30,"name":"Skipped"}},
+        "home":{"team":{"id":40,"name":"Skipped Too"},"probablePitcher":{"id":400,"fullName":"Unused"}}}}]}]}
+        """#),
+        ("/teams?", #"{"teams":[{"id":10,"name":"Away"},{"id":20,"name":"Home"}]}"#),
+        ("/teams/10/stats?", #"{"stats":[{"splits":[{"stat":{"era":"5.00","whip":"1.40","hits":1400}}]}]}"#),
+        ("/teams/20/stats?", #"{"stats":[{"splits":[{"stat":{"era":"3.00","whip":"1.10","hits":1100}}]}]}"#),
+        ("/teams/10/roster", #"""
+        {"roster":[{"person":{"id":11,"fullName":"B11"},"position":{"type":"Infielder"}},
+        {"person":{"id":12,"fullName":"B12"},"position":{"type":"Outfielder"}}]}
+        """#),
+        ("/teams/20/roster", #"""
+        {"roster":[{"person":{"id":21,"fullName":"B21"},"position":{"type":"Catcher"}},
+        {"person":{"id":200,"fullName":"Home Pitcher"},"position":{"type":"Pitcher"}}]}
+        """#),
+        ("/people/100?", #"{"people":[{"id":100,"fullName":"Away Pitcher","stats":[{"splits":[{"stat":{"era":"4.10","whip":"1.25","wins":8}}]}]}]}"#),
+        ("/people/200?", #"{"people":[{"id":200,"fullName":"Home Pitcher","stats":[{"splits":[{"stat":{"era":"2.90","whip":"1.01"}}]}]}]}"#),
+        ("/people/11?", #"{"people":[{"id":11,"fullName":"Batter 11","stats":[{"splits":[{"stat":{"avg":".250"}}]}]}]}"#),
+        ("/people/12?", #"{"people":[{"id":12,"fullName":"Batter 12"}]}"#),
+        ("/people/21?", #"{"people":[{"id":21,"fullName":"Batter 21","stats":[{"splits":[{"stat":{"avg":".310","homeRuns":20}}]}]}]}"#),
+        ("/people/21/stats?stats=vsPlayer&", #"""
+        {"stats":[{"type":{"displayName":"vsPlayerTotal"},"splits":[{"batter":{"id":21,"fullName":"B"},"pitcher":{"id":100,"fullName":"P"},
+        "stat":{"atBats":12,"hits":5,"homeRuns":1,"avg":".417","slg":".750"}}]}]}
+        """#),
+        ("/people/11/stats?stats=vsPlayer&", #"""
+        {"stats":[{"type":{"displayName":"vsPlayer"},"splits":[
+        {"batter":{"id":11,"fullName":"B"},"pitcher":{"id":200,"fullName":"P"},"stat":{"atBats":6,"hits":2,"homeRuns":1}},
+        {"batter":{"id":11,"fullName":"B"},"pitcher":{"id":200,"fullName":"P"},"stat":{"atBats":4,"hits":2,"homeRuns":0}},
+        {"batter":{"id":11,"fullName":"B"},"pitcher":{"id":999,"fullName":"Other"},"stat":{"atBats":50,"hits":50,"homeRuns":9}}]}]}
+        """#),
+        ("/people/21/stats?stats=gameLog&", #"{"stats":[{"splits":[{"stat":{"atBats":4,"hits":2}},{"stat":{"atBats":4,"hits":1}}]}]}"#),
+        ("/stats?", #"{"stats":[]}"#),
+    ]
+
+    private func makeManager(
+        failing: [String] = [],
+        replacing: [String: String] = [:],
+        delayedPath: String? = nil
+    ) throws -> DataManager {
+        let api = StubURLProtocol.makeAPI(delayedPath: delayedPath) { request in
+            let url = request.url!.absoluteString
+            if failing.contains(where: url.contains) { return (404, "{}") }
+            if let match = replacing.first(where: { url.contains($0.key) }) { return (200, match.value) }
+            guard let match = Self.responses.first(where: { url.contains($0.path) }) else { return (404, "{}") }
+            return (200, match.body)
+        }
+        // An empty store of its own, so tests never touch the app's cache.
+        let suite = "DataManagerTests"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        return DataManager(api: api, cacheManager: CacheManager(userDefaults: defaults))
+    }
+
+    private func load(_ manager: DataManager) async throws {
+        manager.loadTodaysMatchups()
+        #expect(manager.isLoading)
+        let deadline = Date().addingTimeInterval(10)
+        while manager.isLoading {
+            try #require(Date() < deadline, "Loading never finished")
+            try await Task.sleep(for: .milliseconds(10))
+        }
+    }
+
+    private func matchup(_ batterID: Int, in manager: DataManager) throws -> Matchup {
+        try #require(manager.matchups.first { $0.batter.id == batterID })
+    }
+
+    @Test func pairsEachTeamsBattersWithTheOpposingPitcher() async throws {
+        let manager = try makeManager()
+        try await load(manager)
+        let pairs = Set(manager.matchups.map { "\($0.batter.id)-\($0.pitcher.id)" })
+        #expect(pairs == ["21-100", "11-200", "12-200"])
+        #expect(manager.matchups.count == 3)
+        #expect(manager.error == nil)
+        #expect(manager.lastUpdated != nil)
+    }
+
+    @Test func fillsMatchupFromEveryResponse() async throws {
+        let manager = try makeManager()
+        try await load(manager)
+        let matchup = try matchup(21, in: manager)
+        #expect(matchup.batter.name == "Batter 21")
+        #expect(matchup.batter.team == "Home")
+        #expect(matchup.batter.position == "C")
+        #expect(matchup.batter.battingAverage == 0.310)
+        #expect(matchup.batter.homeRuns == 20)
+        #expect(matchup.pitcher.team == "Away")
+        #expect(matchup.pitcher.era == 4.10)
+        #expect(matchup.pitcher.wins == 8)
+        #expect(matchup.historicalStats.atBats == 12)
+        #expect(matchup.historicalStats.sluggingPercentage == 0.750)
+        #expect(matchup.recentPerformance.games == 2)
+        #expect(matchup.recentPerformance.average == 0.375)
+        #expect(matchup.recentPerformance.gameLog?.map(\.hits) == [2, 1])
+    }
+
+    @Test func historyWithoutTotalAddsUpSeasonsForThisPitcherOnly() async throws {
+        let manager = try makeManager()
+        try await load(manager)
+        let history = try matchup(11, in: manager).historicalStats
+        #expect(history.atBats == 10)
+        #expect(history.hits == 4)
+        #expect(history.homeRuns == 1)
+        #expect(history.battingAverage == 0.4)
+    }
+
+    @Test func missingOptionalStatsKeepTheMatchup() async throws {
+        let manager = try makeManager(failing: ["/people/100?", "/people/21/stats?"])
+        try await load(manager)
+        let matchup = try matchup(21, in: manager)
+        #expect(matchup.pitcher.name == "Away Pitcher")
+        #expect(matchup.pitcher.era == 0)
+        #expect(matchup.historicalStats.atBats == 0)
+        #expect(matchup.recentPerformance.games == 0)
+        #expect(manager.error == nil)
+    }
+
+    @Test func batterThatFailsToLoadIsLeftOut() async throws {
+        let manager = try makeManager(failing: ["/people/12?"])
+        try await load(manager)
+        #expect(Set(manager.matchups.map(\.batter.id)) == [21, 11])
+        #expect(manager.error == nil)
+    }
+
+    @Test func rosterFailureIsReported() async throws {
+        let manager = try makeManager(failing: ["/teams/20/roster"])
+        try await load(manager)
+        #expect(manager.matchups.isEmpty)
+        #expect(manager.error is MLBAPIError)
+        #expect(manager.lastUpdated == nil)
+    }
+
+    @Test func dayWithoutGamesLoadsNothing() async throws {
+        let manager = try makeManager(replacing: ["/schedule?": #"{"dates":[]}"#])
+        try await load(manager)
+        #expect(manager.matchups.isEmpty)
+        #expect(manager.error == nil)
+        #expect(manager.lastUpdated != nil)
+    }
+
+    @Test func loadingAgainReplacesTheEarlierLoad() async throws {
+        let manager = try makeManager(delayedPath: "/schedule?")
+        manager.loadTodaysMatchups()
+        try await Task.sleep(for: .milliseconds(100))
+        try await load(manager)
+        #expect(manager.matchups.count == 3)
+        #expect(manager.error == nil)
+    }
+
+    @Test func scoresUseTeamPitchingRankingsEvenWhenTheyArriveLast() async throws {
+        let manager = try makeManager(delayedPath: "/teams?")
+        try await load(manager)
+        #expect(try matchup(21, in: manager).bullpenStats.rank == 2)
+        #expect(try matchup(21, in: manager).bullpenStats.era == 5.0)
+        #expect(try matchup(11, in: manager).bullpenStats.rank == 1)
+    }
+}
+}

@@ -2,48 +2,7 @@ import Foundation
 import Testing
 @testable import Knockology
 
-/// Answers requests from a closure so the real request, status, retry, and decoding code runs without the network.
-final class StubURLProtocol: URLProtocol {
-    nonisolated(unsafe) private static var respond: (URLRequest) throws -> (status: Int, body: String) = { _ in (200, "{}") }
-    nonisolated(unsafe) private static var requests: [URLRequest] = []
-    private static let lock = NSLock()
-
-    static func makeAPI(respond: @escaping (URLRequest) throws -> (status: Int, body: String)) -> MLBStatsAPI {
-        lock.withLock {
-            self.respond = respond
-            requests = []
-        }
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.protocolClasses = [StubURLProtocol.self]
-        return MLBStatsAPI(session: URLSession(configuration: configuration))
-    }
-
-    static var requestedURLs: [String] {
-        lock.withLock { requests.compactMap { $0.url?.absoluteString } }
-    }
-
-    override class func canInit(with request: URLRequest) -> Bool { true }
-    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
-    override func stopLoading() {}
-
-    override func startLoading() {
-        let respond = Self.lock.withLock {
-            Self.requests.append(request)
-            return Self.respond
-        }
-        do {
-            let (status, body) = try respond(request)
-            let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!
-            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-            client?.urlProtocol(self, didLoad: Data(body.utf8))
-            client?.urlProtocolDidFinishLoading(self)
-        } catch {
-            client?.urlProtocol(self, didFailWithError: error)
-        }
-    }
-}
-
-@Suite(.serialized)
+extension StubbedNetworkTests {
 struct MLBStatsAPITests {
     @Test func decodesSuccessfulResponse() async throws {
         let api = StubURLProtocol.makeAPI { _ in
@@ -122,4 +81,5 @@ struct MLBStatsAPITests {
         #expect(rankings.map(\.teamName) == ["Two", "One"])
         #expect(rankings.map(\.rank) == [1, 2])
     }
+}
 }

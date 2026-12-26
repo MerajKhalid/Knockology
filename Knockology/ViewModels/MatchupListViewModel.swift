@@ -2,6 +2,7 @@
 import Foundation
 import Combine
 
+@MainActor
 class MatchupListViewModel: ObservableObject {
     @Published var matchups: [Matchup] = []
     @Published var filteredMatchups: [Matchup] = []
@@ -40,8 +41,8 @@ class MatchupListViewModel: ObservableObject {
         }
     }
     
-    init(dataManager: DataManager = DataManager()) {
-        self.dataManager = dataManager
+    init(dataManager: DataManager? = nil) {
+        self.dataManager = dataManager ?? DataManager()
         setupBindings()
     }
     
