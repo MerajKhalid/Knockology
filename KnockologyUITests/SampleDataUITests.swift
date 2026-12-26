@@ -54,6 +54,32 @@ final class SampleDataUITests: XCTestCase {
     }
 
     @MainActor
+    func testFiltersShowAvailableAndMatchingCounts() throws {
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["-useSampleData", "YES"]
+        app.launch()
+
+        let prompt = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        if prompt.waitForExistence(timeout: 3) {
+            prompt.buttons.element(boundBy: 0).tap()
+        }
+
+        app.buttons["Filters"].tap()
+        // Sample data has 9 matchups; the default 5 at-bat minimum hides the 3 with less history.
+        XCTAssertTrue(app.staticTexts["Matchups available, 9"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Matching your filters, 6"].exists)
+
+        // Raising the minimum to 7 also hides the 6 at-bat matchup, while the total stays the same.
+        let increment = app.steppers.firstMatch.buttons.element(boundBy: 1)
+        increment.tap()
+        increment.tap()
+        XCTAssertTrue(app.staticTexts["Matching your filters, 5"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Matchups available, 9"].exists)
+        attachScreenshot(named: "filters")
+    }
+
+    @MainActor
     private func attachScreenshot(named name: String) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name

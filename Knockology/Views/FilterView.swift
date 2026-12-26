@@ -8,6 +8,11 @@ struct FilterView: View {
     var body: some View {
         NavigationView {
             Form {
+                Section {
+                    LabeledContent("Matchups available", value: viewModel.matchups.count, format: .number)
+                    LabeledContent("Matching your filters", value: viewModel.filteredMatchups.count, format: .number)
+                }
+                
                 Section(header: Text("Minimum At-Bats")) {
                     Stepper("Min AB: \(viewModel.minAtBats)", value: $viewModel.minAtBats, in: 0...50, step: 1)
                 }
@@ -29,15 +34,6 @@ struct FilterView: View {
                         }
                     }
                     .pickerStyle(SegmentedPickerStyle())
-                }
-                
-                Section {
-                    HStack {
-                        Text("Filtered Results:")
-                        Spacer()
-                        Text("\(viewModel.filteredMatchups.count)")
-                            .fontWeight(.semibold)
-                    }
                 }
             }
             .navigationTitle("Filters")
