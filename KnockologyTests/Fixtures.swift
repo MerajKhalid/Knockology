@@ -3,7 +3,7 @@ import Foundation
 
 /// Builders with sensible defaults, so each test states only the values it cares about.
 enum Fixtures {
-    static func pitcher(era: Double = 4.0, whip: Double = 1.2) -> Pitcher {
+    static func pitcher(era: Double? = 4.0, whip: Double? = 1.2) -> Pitcher {
         Pitcher(id: 2, name: "Pitcher", team: "Away", era: era, wins: 5, losses: 5, strikeouts: 90, walks: 30, innings: 100, whip: whip)
     }
 
@@ -33,7 +33,7 @@ enum Fixtures {
         historyAverage: Double = 0.250,
         battingAverage: Double = 0.250,
         recentAverage: Double = 0.250,
-        era: Double = 4.0
+        era: Double? = 4.0
     ) -> Matchup {
         Matchup(
             batter: Player(id: 1, name: name, team: "Home", position: "OF", battingAverage: battingAverage, homeRuns: 10, rbi: 30, hits: 50, atBats: 200, games: 50),

@@ -16,9 +16,10 @@ struct DataManagerTests {
         "away":{"team":{"id":30,"name":"Skipped"}},
         "home":{"team":{"id":40,"name":"Skipped Too"},"probablePitcher":{"id":400,"fullName":"Unused"}}}}]}]}
         """#),
-        ("/teams?", #"{"teams":[{"id":10,"name":"Away"},{"id":20,"name":"Home"}]}"#),
-        ("/teams/10/stats?", #"{"stats":[{"splits":[{"stat":{"era":"5.00","whip":"1.40","hits":1400}}]}]}"#),
-        ("/teams/20/stats?", #"{"stats":[{"splits":[{"stat":{"era":"3.00","whip":"1.10","hits":1100}}]}]}"#),
+        ("/teams/stats?stats=statSplits&sitCodes=rp&", #"""
+        {"stats":[{"splits":[{"team":{"id":10,"name":"Away"},"stat":{"era":"5.00","whip":"1.40","hits":600,"inningsPitched":"550.0","hitsPer9Inn":"9.82"}},
+        {"team":{"id":20,"name":"Home"},"stat":{"era":"3.00","whip":"1.10","hits":480,"inningsPitched":"560.0","hitsPer9Inn":"7.71"}}]}]}
+        """#),
         ("/teams/10/roster", #"""
         {"roster":[{"person":{"id":11,"fullName":"B11"},"position":{"type":"Infielder"}},
         {"person":{"id":12,"fullName":"B12"},"position":{"type":"Outfielder"}}]}
@@ -27,8 +28,8 @@ struct DataManagerTests {
         {"roster":[{"person":{"id":21,"fullName":"B21"},"position":{"type":"Catcher"}},
         {"person":{"id":200,"fullName":"Home Pitcher"},"position":{"type":"Pitcher"}}]}
         """#),
-        ("/people/100?", #"{"people":[{"id":100,"fullName":"Away Pitcher","stats":[{"splits":[{"stat":{"era":"4.10","whip":"1.25","wins":8}}]}]}]}"#),
-        ("/people/200?", #"{"people":[{"id":200,"fullName":"Home Pitcher","stats":[{"splits":[{"stat":{"era":"2.90","whip":"1.01"}}]}]}]}"#),
+        ("/people/100?", #"{"people":[{"id":100,"fullName":"Away Pitcher","stats":[{"splits":[{"stat":{"era":"4.10","whip":"1.25","inningsPitched":"90.0","wins":8}}]}]}]}"#),
+        ("/people/200?", #"{"people":[{"id":200,"fullName":"Home Pitcher","stats":[{"splits":[{"stat":{"era":"0.00","whip":"1.01","inningsPitched":"3.0"}}]}]}]}"#),
         ("/people/11?", #"{"people":[{"id":11,"fullName":"Batter 11","stats":[{"splits":[{"stat":{"avg":".250"}}]}]}]}"#),
         ("/people/12?", #"{"people":[{"id":12,"fullName":"Batter 12"}]}"#),
         ("/people/21?", #"{"people":[{"id":21,"fullName":"Batter 21","stats":[{"splits":[{"stat":{"avg":".310","homeRuns":20}}]}]}]}"#),
@@ -38,8 +39,8 @@ struct DataManagerTests {
         """#),
         ("/people/11/stats?stats=vsPlayer&", #"""
         {"stats":[{"type":{"displayName":"vsPlayer"},"splits":[
-        {"batter":{"id":11,"fullName":"B"},"pitcher":{"id":200,"fullName":"P"},"stat":{"atBats":6,"hits":2,"homeRuns":1}},
-        {"batter":{"id":11,"fullName":"B"},"pitcher":{"id":200,"fullName":"P"},"stat":{"atBats":4,"hits":2,"homeRuns":0}},
+        {"batter":{"id":11,"fullName":"B"},"pitcher":{"id":200,"fullName":"P"},"stat":{"atBats":6,"hits":2,"homeRuns":1,"slg":".833"}},
+        {"batter":{"id":11,"fullName":"B"},"pitcher":{"id":200,"fullName":"P"},"stat":{"atBats":4,"hits":2,"homeRuns":0,"slg":".500"}},
         {"batter":{"id":11,"fullName":"B"},"pitcher":{"id":999,"fullName":"Other"},"stat":{"atBats":50,"hits":50,"homeRuns":9}}]}]}
         """#),
         ("/people/21/stats?stats=gameLog&", #"{"stats":[{"splits":[{"stat":{"atBats":4,"hits":2}},{"stat":{"atBats":4,"hits":1}}]}]}"#),
@@ -116,6 +117,8 @@ struct DataManagerTests {
         #expect(history.hits == 4)
         #expect(history.homeRuns == 1)
         #expect(history.battingAverage == 0.4)
+        // 5 bases in 6 at-bats plus 2 in 4.
+        #expect(abs(history.sluggingPercentage - 0.7) < 0.001)
     }
 
     @Test func missingOptionalStatsKeepTheMatchup() async throws {
@@ -123,7 +126,8 @@ struct DataManagerTests {
         try await load(manager)
         let matchup = try matchup(21, in: manager)
         #expect(matchup.pitcher.name == "Away Pitcher")
-        #expect(matchup.pitcher.era == 0)
+        #expect(matchup.pitcher.era == nil)
+        #expect(matchup.pitcher.whip == nil)
         #expect(matchup.historicalStats.atBats == 0)
         #expect(matchup.recentPerformance.games == 0)
         #expect(manager.error == nil)
@@ -192,12 +196,28 @@ struct DataManagerTests {
         #expect(manager.isLoading)
     }
 
-    @Test func scoresUseTeamPitchingRankingsEvenWhenTheyArriveLast() async throws {
-        let manager = try makeManager(delayedPath: "/teams?")
+    @Test func scorelessPitcherKeepsZeroERA() async throws {
+        let manager = try makeManager()
         try await load(manager)
-        #expect(try matchup(21, in: manager).bullpenStats.rank == 2)
-        #expect(try matchup(21, in: manager).bullpenStats.era == 5.0)
-        #expect(try matchup(11, in: manager).bullpenStats.rank == 1)
+        #expect(try matchup(11, in: manager).pitcher.era == 0)
+    }
+
+    @Test func bullpenUsesReliefPitchingEvenWhenItArrivesLast() async throws {
+        let manager = try makeManager(delayedPath: "/teams/stats?")
+        try await load(manager)
+        let away = try #require(try matchup(21, in: manager).bullpenStats)
+        #expect(away.rank == 2)
+        #expect(away.era == 5.0)
+        #expect(away.hitsPerNineInnings == 9.82)
+        #expect(try matchup(11, in: manager).bullpenStats?.rank == 1)
+    }
+
+    @Test func unavailableBullpenStatsAreNeutral() async throws {
+        let manager = try makeManager(failing: ["/teams/stats?"])
+        try await load(manager)
+        let matchup = try matchup(21, in: manager)
+        #expect(matchup.bullpenStats == nil)
+        #expect(matchup.calculatedScore.components.bullpenScore == 50)
     }
 }
 }

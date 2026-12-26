@@ -1,7 +1,6 @@
 import Testing
 @testable import Knockology
 
-/// Locks in scoring as it was before the upgrade.
 struct ScoreCalculatorTests {
     private let tolerance = 0.01
 
@@ -10,23 +9,24 @@ struct ScoreCalculatorTests {
         recent: RecentPerformance = Fixtures.recent(hitsPerGame: nil),
         average: Double = 0.250,
         pitcher: Pitcher = Fixtures.pitcher(),
-        bullpenRank: Int = 15
+        bullpenRank: Int? = 15
     ) -> MatchupScore {
         ScoreCalculator().calculateMatchupScore(
             historicalStats: history,
             recentPerformance: recent,
             seasonBattingAverage: average,
             pitcher: pitcher,
-            bullpenStats: Fixtures.bullpen(rank: bullpenRank)
+            bullpenStats: bullpenRank.map { Fixtures.bullpen(rank: $0) }
         )
     }
 
     @Test(arguments: [
         (0, 0.0, 0.0, 50.0),        // no history is neutral
-        (10, 0.200, 0.200, 6.0),    // below .250 only slugging counts
+        (10, 0.200, 0.200, 11.6),   // a low average still earns a little
         (10, 0.300, 0.500, 37.29),
-        (5, 0.300, 0.500, 27.97),   // small samples are discounted to 75%
-        (10, 0.600, 1.200, 107.0)   // known issue: can exceed 100
+        (5, 0.300, 0.500, 43.64),   // half the at-bats needed: halfway to neutral
+        (1, 1.000, 4.000, 55.0),    // one lucky hit barely moves the score
+        (10, 0.600, 1.200, 100.0)   // never above 100
     ])
     func historicalScore(atBats: Int, average: Double, slugging: Double, expected: Double) {
         let result = score(history: Fixtures.history(atBats: atBats, average: average, slugging: slugging))
@@ -46,11 +46,15 @@ struct ScoreCalculatorTests {
     @Test(arguments: [
         (6.0, 1.5, 100.0),
         (1.0, 0.8, 9.0),
-        (3.5, 1.15, 54.5),
-        (0.0, 0.0, 9.0)             // known issue: missing stats score as an elite pitcher (task 3.6)
+        (3.5, 1.15, 54.5)
     ])
     func pitcherScore(era: Double, whip: Double, expected: Double) {
         #expect(abs(score(pitcher: Fixtures.pitcher(era: era, whip: whip)).components.pitcherEraScore - expected) < tolerance)
+    }
+
+    @Test func missingPitcherStatsAreNeutral() {
+        let components = score(pitcher: Fixtures.pitcher(era: nil, whip: nil), bullpenRank: 30).components
+        #expect(components.pitcherEraScore == 50)
     }
 
     @Test(arguments: [(1, 5.0), (30, 100.0)])

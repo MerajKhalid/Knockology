@@ -399,6 +399,7 @@ struct TeamStatGroup: Codable {
 }
 
 struct TeamStatSplit: Codable {
+    let team: BasicTeam
     let stat: TeamPitchingStats
 }
 
@@ -454,19 +455,9 @@ struct TeamPitchingStats: Codable {
         }
     }
     
-    static let empty = TeamPitchingStats(era: 0, whip: 0, hits: 0, inningsPitched: 0, hitsPerNineInnings: 0)
-    
     private enum CodingKeys: String, CodingKey {
-        case era, whip, hits, inningsPitched, hitsPerNineInnings
-    }
-    
-    // Helper initializer
-    init(era: Double, whip: Double, hits: Double, inningsPitched: Double, hitsPerNineInnings: Double) {
-        self.era = era
-        self.whip = whip
-        self.hits = hits
-        self.inningsPitched = inningsPitched
-        self.hitsPerNineInnings = hitsPerNineInnings
+        case era, whip, hits, inningsPitched
+        case hitsPerNineInnings = "hitsPer9Inn"
     }
 }
 
@@ -489,21 +480,10 @@ struct RosterPosition: Codable {
     let type: String
 }
 
-// MARK: - Teams Response
-struct TeamsResponse: Codable {
-    let teams: [TeamBasic]
-}
-
-struct TeamBasic: Codable {
-    let id: Int
-    let name: String
-}
-
+// MARK: - Bullpen Rankings
 struct TeamBullpenRanking: Codable {
     let teamId: Int
     let teamName: String
-    var rank: Int
+    let rank: Int
     let stats: TeamPitchingStats
-    
-    static let empty = TeamBullpenRanking(teamId: 0, teamName: "Unknown", rank: 30, stats: TeamPitchingStats.empty)
 }

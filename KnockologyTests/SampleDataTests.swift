@@ -10,7 +10,7 @@ struct SampleDataTests {
     }
 
     @Test func includesMissingDataCases() {
-        #expect(SampleData.matchups.contains { $0.pitcher.era == 0 })
+        #expect(SampleData.matchups.contains { $0.pitcher.era == nil })
         #expect(SampleData.matchups.contains { $0.historicalStats.atBats == 0 })
         #expect(SampleData.matchups.contains { $0.recentPerformance.gameLog?.isEmpty == true })
     }

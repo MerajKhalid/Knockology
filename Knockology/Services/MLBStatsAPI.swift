@@ -39,10 +39,6 @@ final class MLBStatsAPI: Sendable {
         try await fetch("/people/\(batterId)/stats?stats=vsPlayer&opposingPlayerId=\(pitcherId)&group=hitting")
     }
     
-    func fetchTeamBullpenStats(teamId: Int, season: Int = currentSeason) async throws -> TeamStatsResponse {
-        try await fetch("/teams/\(teamId)/stats?stats=season&season=\(season)&group=pitching")
-    }
-    
     func fetchPlayerGameLog(playerId: Int, limit: Int = AppConstants.recentGameCount) async throws -> GameLogResponse {
         try await fetch("/people/\(playerId)/stats?stats=gameLog&limit=\(limit)&group=hitting")
     }
@@ -51,31 +47,18 @@ final class MLBStatsAPI: Sendable {
         try await fetch("/teams/\(teamId)/roster")
     }
     
-    /// Every team ranked by pitching ERA, best first.
-    func fetchAllTeamBullpenRankings() async throws -> [TeamBullpenRanking] {
-        let response: TeamsResponse = try await fetch("/teams?sportId=1")
+    /// Every team's relief pitching, ranked by ERA, best first. Starters are not included.
+    func fetchAllTeamBullpenRankings(season: Int = currentSeason) async throws -> [TeamBullpenRanking] {
+        let response: TeamStatsResponse = try await fetch(
+            "/teams/stats?stats=statSplits&sitCodes=rp&season=\(season)&group=pitching&sportIds=1"
+        )
         
-        let rankings = try await withThrowingTaskGroup(of: TeamBullpenRanking.self) { group in
-            for team in response.teams {
-                group.addTask {
-                    do {
-                        let stats = try await self.fetchTeamBullpenStats(teamId: team.id).stats?.first?.splits.first?.stat
-                        return TeamBullpenRanking(teamId: team.id, teamName: team.name, rank: 0, stats: stats ?? .empty)
-                    } catch is MLBAPIError {
-                        return .empty
-                    }
-                }
-            }
-            return try await group.reduce(into: []) { $0.append($1) }
-        }
-        
-        return rankings
-            .sorted { $0.stats.era < $1.stats.era }
+        return (response.stats?.first?.splits ?? [])
+            .filter { $0.stat.inningsPitched > 0 }
+            .sorted { $0.stat.era < $1.stat.era }
             .enumerated()
-            .map { index, ranking in
-                var ranking = ranking
-                ranking.rank = index + 1
-                return ranking
+            .map { index, split in
+                TeamBullpenRanking(teamId: split.team.id, teamName: split.team.name, rank: index + 1, stats: split.stat)
             }
     }
     

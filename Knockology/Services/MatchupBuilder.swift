@@ -17,7 +17,7 @@ struct MatchupBuilder {
         let pitcher = pitcher(from: data)
         let history = history(from: data.history, batterId: data.rosterPlayer.person.id, pitcherId: pitcher.id)
         let recent = recentPerformance(from: data.gameLog)
-        let bullpen = bullpenStats(forTeam: pitcher.team)
+        let bullpen = bullpenStats(for: data.pitcherTeam)
         
         return Matchup(
             batter: batter,
@@ -53,22 +53,21 @@ struct MatchupBuilder {
         )
     }
     
-    /// An ERA of 0 means the pitcher has no stats for this season.
     private func pitcher(from data: MatchupData) -> Pitcher {
         guard let info = data.pitcherStats?.people?.first,
               let stats = info.stats?.first?.splits.first?.stat,
-              stats.era > 0 else {
+              stats.inningsPitched > 0 else {
             return Pitcher(
                 id: data.probablePitcher.id,
                 name: data.probablePitcher.fullName,
                 team: data.pitcherTeam.name,
-                era: 0,
+                era: nil,
                 wins: 0,
                 losses: 0,
                 strikeouts: 0,
                 walks: 0,
                 innings: 0,
-                whip: 0
+                whip: nil
             )
         }
         
@@ -111,14 +110,14 @@ struct MatchupBuilder {
             .filter(isThisMatchup)
         let atBats = seasons.reduce(0) { $0 + $1.stat.atBats }
         let hits = seasons.reduce(0) { $0 + $1.stat.hits }
-        let average = atBats > 0 ? Double(hits) / Double(atBats) : 0
+        let bases = seasons.reduce(0) { $0 + $1.stat.slg * Double($1.stat.atBats) }
         
         return HistoricalMatchup(
             atBats: atBats,
             hits: hits,
             homeRuns: seasons.reduce(0) { $0 + $1.stat.homeRuns },
-            battingAverage: average,
-            sluggingPercentage: average // Simplified
+            battingAverage: atBats > 0 ? Double(hits) / Double(atBats) : 0,
+            sluggingPercentage: atBats > 0 ? bases / Double(atBats) : 0
         )
     }
     
@@ -138,17 +137,17 @@ struct MatchupBuilder {
         )
     }
     
-    private func bullpenStats(forTeam teamName: String) -> BullpenStats {
-        let ranking = bullpenRankings.first { $0.teamName == teamName }
+    private func bullpenStats(for team: BasicTeam) -> BullpenStats? {
+        guard let ranking = bullpenRankings.first(where: { $0.teamId == team.id }) else { return nil }
         
         return BullpenStats(
-            teamName: teamName,
-            hitsAllowed: Int(ranking?.stats.hits ?? 400),
-            inningsPitched: ranking?.stats.inningsPitched ?? 500,
-            era: ranking?.stats.era ?? 4.00,
-            whip: ranking?.stats.whip ?? 1.30,
-            rank: ranking?.rank ?? 15,
-            hitsPerNineInnings: ranking?.stats.hitsPerNineInnings ?? 9.0
+            teamName: ranking.teamName,
+            hitsAllowed: Int(ranking.stats.hits),
+            inningsPitched: ranking.stats.inningsPitched,
+            era: ranking.stats.era,
+            whip: ranking.stats.whip,
+            rank: ranking.rank,
+            hitsPerNineInnings: ranking.stats.hitsPerNineInnings
         )
     }
     

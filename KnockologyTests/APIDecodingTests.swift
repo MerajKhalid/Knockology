@@ -35,10 +35,11 @@ struct APIDecodingTests {
     }
 
     @Test func teamPitchingAcceptsMixedTypes() throws {
-        let stats = try decode(TeamPitchingStats.self, #"{"era":"4.33","whip":"1.30","hits":1350,"inningsPitched":"1430.0","hitsPerNineInnings":"8.50"}"#)
+        let stats = try decode(TeamPitchingStats.self, #"{"era":"4.33","whip":"1.30","hits":1350,"inningsPitched":"1430.0","hitsPer9Inn":"8.50"}"#)
         #expect(stats.era == 4.33)
         #expect(stats.hits == 1350)
         #expect(stats.inningsPitched == 1430)
+        #expect(stats.hitsPerNineInnings == 8.5)
     }
 
     @Test func scheduleAllowsUnannouncedPitcher() throws {

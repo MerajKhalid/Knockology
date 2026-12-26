@@ -1,14 +1,16 @@
 // Utilities/ScoreCalculator.swift
 import Foundation
 
-class ScoreCalculator {
+struct ScoreCalculator {
+    /// Used when a stat is missing.
+    private let neutralScore = 50.0
     
     func calculateMatchupScore(
         historicalStats: HistoricalMatchup,
         recentPerformance: RecentPerformance,
-        seasonBattingAverage: Double,  // New parameter
+        seasonBattingAverage: Double,
         pitcher: Pitcher,
-        bullpenStats: BullpenStats
+        bullpenStats: BullpenStats?
     ) -> MatchupScore {
         
         let components = ScoreComponents(
@@ -30,12 +32,12 @@ class ScoreCalculator {
     }
     
     private func calculateHistoricalScore(_ stats: HistoricalMatchup) -> Double {
-        guard stats.atBats > 0 else { return 50.0 } // Neutral if no data
+        guard stats.atBats > 0 else { return neutralScore }
         
-        // Calculate base score from batting average and slugging
         let avgScore: Double
         if stats.battingAverage < 0.250 {
-            avgScore = 0
+            // Linear scale from .000 (0 points) to .250 (10 points)
+            avgScore = (stats.battingAverage / 0.250) * 10
         } else if stats.battingAverage < 0.280 {
             // Linear scale from .250 (10 points) to .280 (25 points)
             avgScore = 10 + ((stats.battingAverage - 0.250) / 0.030) * 15
@@ -43,49 +45,49 @@ class ScoreCalculator {
             // Linear scale from .280 (25 points) to .499 (100 points)
             avgScore = 25 + ((stats.battingAverage - 0.280) / 0.219) * 75
         } else {
-            // Bonus points for .500+
-            avgScore = 100 + min((stats.battingAverage - 0.500) * 100, 15) // Cap bonus at 15
+            // Bonus points for .500+, up to 15
+            avgScore = 100 + min((stats.battingAverage - 0.500) * 100, 15)
         }
         let slugScore = min(stats.sluggingPercentage * 100, 100)
+        let baseScore = min(avgScore * 0.7 + slugScore * 0.3, 100)
         
-        let baseScore = (avgScore * 0.7 + slugScore * 0.3)
-        
-        // Apply sample size confidence adjustment (75% floor, full confidence at 10+ AB)
-        let confidence = max(0.75, min(1.0, Double(stats.atBats) / Double(HistoricalMatchup.fullConfidenceAtBats)))
-        
-        return baseScore * confidence
+        // Few at-bats say little, so they move the score only part of the way from neutral.
+        let confidence = min(1, Double(stats.atBats) / Double(HistoricalMatchup.fullConfidenceAtBats))
+        return neutralScore + (baseScore - neutralScore) * confidence
     }
     
-    
     private func calculatePitcherScore(_ pitcher: Pitcher) -> Double {
+        guard let era = pitcher.era, let whip = pitcher.whip else { return neutralScore }
+        
         // Linear scaling with floor and cap
         // ERA 6.0+ = 100 points (cap), ERA 1.0 = 5 points (floor)
         let eraScore: Double
-        if pitcher.era >= 6.0 {
+        if era >= 6.0 {
             eraScore = 100 // Cap for very poor pitchers
-        } else if pitcher.era <= 1.0 {
+        } else if era <= 1.0 {
             eraScore = 5 // Floor for elite pitchers
         } else {
             // Linear scale from 1.0 ERA (5 points) to 6.0 ERA (100 points)
-            eraScore = 5 + ((pitcher.era - 1.0) / 5.0) * 95
+            eraScore = 5 + ((era - 1.0) / 5.0) * 95
         }
-        // Higher WHIP is better for batter (worse pitcher control)
         // Higher WHIP is better for batter (worse pitcher control)
         // WHIP 0.8 = 15 points, WHIP 1.5 = 100 points
         let whipScore: Double
-        if pitcher.whip >= 1.5 {
+        if whip >= 1.5 {
             whipScore = 100 // Very poor control
-        } else if pitcher.whip <= 0.8 {
+        } else if whip <= 0.8 {
             whipScore = 15 // Elite control
         } else {
             // Linear scale from 0.8 WHIP (15 points) to 1.5 WHIP (100 points)
-            whipScore = 15 + ((pitcher.whip - 0.8) / 0.7) * 85
+            whipScore = 15 + ((whip - 0.8) / 0.7) * 85
         }
         
         return (eraScore * 0.6 + whipScore * 0.4)
     }
     
-    private func calculateBullpenScore(_ bullpen: BullpenStats) -> Double {
+    private func calculateBullpenScore(_ bullpen: BullpenStats?) -> Double {
+        guard let bullpen else { return neutralScore }
+        
         // Linear scaling: worse bullpen rank = higher score for batter
         // Rank 1 (best bullpen) = 5 points, Rank 30 (worst bullpen) = 100 points
         let minScore = 5.0   // Best bullpen (Rank 1)
@@ -98,7 +100,7 @@ class ScoreCalculator {
     
     private func calculateRecentPerformanceScore(_ performance: RecentPerformance) -> Double {
         guard let gameLog = performance.gameLog, !gameLog.isEmpty else {
-            return 50.0 // Neutral score if no recent data
+            return neutralScore
         }
         
         // Count games where player got at least 1 hit

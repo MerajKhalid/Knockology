@@ -8,28 +8,36 @@ enum StubbedNetworkTests {}
 
 /// Answers requests from a closure so the real request, status, retry, and decoding code runs without the network.
 final class StubURLProtocol: URLProtocol, @unchecked Sendable {
-    nonisolated(unsafe) private static var respond: @Sendable (URLRequest) throws -> (status: Int, body: String) = { _ in (200, "{}") }
-    nonisolated(unsafe) private static var requests: [URLRequest] = []
-    nonisolated(unsafe) private static var delayedPath: String?
-    private static let lock = NSLock()
+    typealias Responder = @Sendable (URLRequest) throws -> (status: Int, body: String)
 
+    private struct Stub {
+        let respond: Responder
+        let delayedPath: String?
+        var requests: [URLRequest] = []
+    }
+
+    private static let idHeader = "X-Stub-ID"
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var stubs: [String: Stub] = [:]
+    nonisolated(unsafe) private static var newestID = ""
+
+    /// Each API gets its own stub, so requests left over from an earlier test can't affect the next one.
     /// Requests whose URL contains `delayedPath` are answered 0.3 seconds late.
-    static func makeAPI(
-        delayedPath: String? = nil,
-        respond: @escaping @Sendable (URLRequest) throws -> (status: Int, body: String)
-    ) -> MLBStatsAPI {
+    static func makeAPI(delayedPath: String? = nil, respond: @escaping Responder) -> MLBStatsAPI {
+        let id = UUID().uuidString
         lock.withLock {
-            self.respond = respond
-            self.delayedPath = delayedPath
-            requests = []
+            stubs[id] = Stub(respond: respond, delayedPath: delayedPath)
+            newestID = id
         }
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [StubURLProtocol.self]
+        configuration.httpAdditionalHeaders = [idHeader: id]
         return MLBStatsAPI(session: URLSession(configuration: configuration))
     }
 
+    /// Every URL requested from the newest API.
     static var requestedURLs: [String] {
-        lock.withLock { requests.compactMap { $0.url?.absoluteString } }
+        lock.withLock { stubs[newestID]?.requests.compactMap { $0.url?.absoluteString } ?? [] }
     }
 
     override class func canInit(with request: URLRequest) -> Bool { true }
@@ -37,18 +45,23 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
     override func stopLoading() {}
 
     override func startLoading() {
-        let (respond, delayedPath) = Self.lock.withLock {
-            Self.requests.append(request)
-            return (Self.respond, Self.delayedPath)
+        let id = request.value(forHTTPHeaderField: Self.idHeader) ?? ""
+        let stub = Self.lock.withLock {
+            Self.stubs[id]?.requests.append(request)
+            return Self.stubs[id]
         }
-        if let delayedPath, request.url!.absoluteString.contains(delayedPath) {
-            DispatchQueue.global().asyncAfter(deadline: .now() + 0.3) { self.answer(with: respond) }
+        guard let stub else {
+            client?.urlProtocol(self, didFailWithError: URLError(.unknown))
+            return
+        }
+        if let delayedPath = stub.delayedPath, request.url!.absoluteString.contains(delayedPath) {
+            DispatchQueue.global().asyncAfter(deadline: .now() + 0.3) { self.answer(with: stub.respond) }
         } else {
-            answer(with: respond)
+            answer(with: stub.respond)
         }
     }
 
-    private func answer(with respond: @Sendable (URLRequest) throws -> (status: Int, body: String)) {
+    private func answer(with respond: Responder) {
         do {
             let (status, body) = try respond(request)
             let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!

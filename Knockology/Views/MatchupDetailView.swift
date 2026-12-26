@@ -72,7 +72,7 @@ struct MatchupDetailView: View {
                         .fontWeight(.bold)
                     Text(matchup.pitcher.team)
                         .foregroundStyle(.secondary)
-                    Text("ERA: \(matchup.pitcher.era, specifier: "%.2f")")
+                    Text("ERA: \(matchup.pitcher.era.statText())")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -232,15 +232,15 @@ struct MatchupDetailView: View {
                 HStack {
                     Text("ERA:")
                     Spacer()
-                    Text("\(pitcher.era, specifier: "%.2f")")
+                    Text(pitcher.era.statText())
                         .fontWeight(.semibold)
-                        .foregroundStyle(pitcher.era < 3.50 ? .red : pitcher.era < 4.00 ? .orange : .green)
+                        .foregroundStyle(eraColor(pitcher.era))
                 }
                 
                 HStack {
                     Text("WHIP:")
                     Spacer()
-                    Text("\(pitcher.whip, specifier: "%.2f")")
+                    Text(pitcher.whip.statText())
                         .fontWeight(.semibold)
                 }
                 
@@ -271,49 +271,63 @@ struct MatchupDetailView: View {
         .clipShape(.rect(cornerRadius: 12))
     }
     
+    /// Red marks a strong pitcher, which is bad for the batter.
+    private func eraColor(_ era: Double?) -> Color {
+        switch era {
+        case nil: .secondary
+        case let era? where era < 3.50: .red
+        case let era? where era < 4.00: .orange
+        default: .green
+        }
+    }
+    
     private var bullpenAnalysisSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Opponent Bullpen Analysis")
                 .font(.headline)
             
-            let bullpen = matchup.bullpenStats
-            
-            VStack(spacing: 8) {
-                HStack {
-                    Text("Team:")
-                    Spacer()
-                    Text(bullpen.teamName)
-                        .fontWeight(.semibold)
-                }
+            if let bullpen = matchup.bullpenStats {
+                VStack(spacing: 8) {
+                    HStack {
+                        Text("Team:")
+                        Spacer()
+                        Text(bullpen.teamName)
+                            .fontWeight(.semibold)
+                    }
                 
-                HStack {
-                    Text("MLB Rank:")
-                    Spacer()
-                    Text("#\(bullpen.rank) of 30")
-                        .fontWeight(.semibold)
-                        .foregroundStyle(bullpen.rank <= 10 ? .red : bullpen.rank <= 20 ? .orange : .green)
-                }
+                    HStack {
+                        Text("MLB Rank:")
+                        Spacer()
+                        Text("#\(bullpen.rank) of 30")
+                            .fontWeight(.semibold)
+                            .foregroundStyle(bullpen.rank <= 10 ? .red : bullpen.rank <= 20 ? .orange : .green)
+                    }
                 
-                HStack {
-                    Text("ERA:")
-                    Spacer()
-                    Text("\(bullpen.era, specifier: "%.2f")")
-                        .fontWeight(.semibold)
-                }
+                    HStack {
+                        Text("ERA:")
+                        Spacer()
+                        Text("\(bullpen.era, specifier: "%.2f")")
+                            .fontWeight(.semibold)
+                    }
                 
-                HStack {
-                    Text("Hits/9 Innings:")
-                    Spacer()
-                    Text("\(bullpen.hitsPerNineInnings, specifier: "%.1f")")
-                        .fontWeight(.semibold)
-                }
+                    HStack {
+                        Text("Hits/9 Innings:")
+                        Spacer()
+                        Text("\(bullpen.hitsPerNineInnings, specifier: "%.1f")")
+                            .fontWeight(.semibold)
+                    }
                 
-                HStack {
-                    Text("WHIP:")
-                    Spacer()
-                    Text("WHIP: \(bullpen.whip, specifier: "%.2f")")
-                        .fontWeight(.semibold)
+                    HStack {
+                        Text("WHIP:")
+                        Spacer()
+                        Text("\(bullpen.whip, specifier: "%.2f")")
+                            .fontWeight(.semibold)
+                    }
                 }
+            } else {
+                Text("Bullpen stats unavailable")
+                    .foregroundStyle(.secondary)
+                    .italic()
             }
         }
         .padding()

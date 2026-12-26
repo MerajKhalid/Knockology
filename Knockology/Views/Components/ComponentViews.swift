@@ -37,7 +37,7 @@ struct MatchupRowView: View {
                     
                     Spacer()
                     
-                    Text("ERA: \(matchup.pitcher.era, specifier: "%.2f")")
+                    Text("ERA: \(matchup.pitcher.era.statText())")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

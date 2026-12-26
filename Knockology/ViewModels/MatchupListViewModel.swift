@@ -44,8 +44,8 @@ final class MatchupListViewModel {
         case .recentForm:
             filtered.sorted { $0.recentPerformance.average > $1.recentPerformance.average }
         case .pitcherERA:
-            // A lower ERA means a better pitcher.
-            filtered.sorted { $0.pitcher.era < $1.pitcher.era }
+            // A lower ERA means a better pitcher. Pitchers without one go last.
+            filtered.sorted { ($0.pitcher.era ?? .infinity) < ($1.pitcher.era ?? .infinity) }
         case .historicalAverage:
             filtered.sorted { $0.historicalStats.battingAverage > $1.historicalStats.battingAverage }
         }

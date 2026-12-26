@@ -7,7 +7,8 @@ struct Matchup: Codable, Hashable, Identifiable {
     let pitcher: Pitcher
     let historicalStats: HistoricalMatchup
     let recentPerformance: RecentPerformance
-    let bullpenStats: BullpenStats
+    /// Nil when bullpen stats could not be loaded.
+    let bullpenStats: BullpenStats?
     let calculatedScore: MatchupScore
     
     private enum CodingKeys: String, CodingKey {

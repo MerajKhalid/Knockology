@@ -15,8 +15,7 @@ enum SampleData {
         let hittable = pitcher(id: 1, name: "Sample Walt Berger", team: "Colorado Rockies", era: 5.62, whip: 1.48, innings: 118)
         let average = pitcher(id: 2, name: "Sample Theo Lindqvist", team: "Chicago Cubs", era: 4.05, whip: 1.27, innings: 141)
         let ace = pitcher(id: 3, name: "Sample Andre Fontaine", team: "Seattle Mariners", era: 1.92, whip: 0.91, innings: 172)
-        // The app currently stores missing pitching stats as zeros.
-        let missingStats = pitcher(id: 4, name: "Sample Rookie Starter", team: "Boston Red Sox", era: 0, whip: 0, innings: 0)
+        let missingStats = pitcher(id: 4, name: "Sample Rookie Starter", team: "Boston Red Sox", era: nil, whip: nil, innings: 0)
 
         return [
             // Colorado at Chicago
@@ -42,7 +41,7 @@ enum SampleData {
         ]
     }()
 
-    private static func pitcher(id: Int, name: String, team: String, era: Double, whip: Double, innings: Double) -> Pitcher {
+    private static func pitcher(id: Int, name: String, team: String, era: Double?, whip: Double?, innings: Double) -> Pitcher {
         Pitcher(
             id: -id, // negative so it can never match a real MLB player
             name: name,

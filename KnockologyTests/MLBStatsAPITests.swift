@@ -70,12 +70,14 @@ struct MLBStatsAPITests {
         #expect(StubURLProtocol.requestedURLs.first?.contains("date=07/04/2026") == true)
     }
 
-    @Test func ranksTeamsByPitchingERA() async throws {
-        let api = StubURLProtocol.makeAPI { request in
-            let url = request.url!.absoluteString
-            if url.contains("/teams?") { return (200, #"{"teams":[{"id":1,"name":"One"},{"id":2,"name":"Two"}]}"#) }
-            let era = url.contains("/teams/1/") ? "4.50" : "3.10"
-            return (200, #"{"stats":[{"splits":[{"stat":{"era":"\#(era)"}}]}]}"#)
+    @Test func ranksBullpensByERAAndSkipsTeamsWithoutInnings() async throws {
+        let api = StubURLProtocol.makeAPI { _ in
+            (200, #"""
+            {"stats":[{"splits":[
+            {"team":{"id":1,"name":"One"},"stat":{"era":"4.50","inningsPitched":"10.0"}},
+            {"team":{"id":2,"name":"Two"},"stat":{"era":"3.10","inningsPitched":"12.0"}},
+            {"team":{"id":3,"name":"Three"},"stat":{"era":"-.--","inningsPitched":"0.0"}}]}]}
+            """#)
         }
         let rankings = try await api.fetchAllTeamBullpenRankings()
         #expect(rankings.map(\.teamName) == ["Two", "One"])

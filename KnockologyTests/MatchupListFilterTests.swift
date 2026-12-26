@@ -48,8 +48,17 @@ struct MatchupListFilterTests {
         #expect(names(viewModel) == ["C", "A", "B"])
         viewModel.sortBy = .historicalAverage
         #expect(names(viewModel) == ["B", "C", "A"])
-        viewModel.sortBy = .pitcherERA // currently lowest ERA first
+        viewModel.sortBy = .pitcherERA
         #expect(names(viewModel) == ["C", "B", "A"])
+    }
+
+    @Test func pitchersWithoutERASortLast() {
+        let viewModel = viewModel([
+            Fixtures.matchup(name: "Missing", era: nil),
+            Fixtures.matchup(name: "Known", era: 6)
+        ])
+        viewModel.sortBy = .pitcherERA
+        #expect(names(viewModel) == ["Known", "Missing"])
     }
 
     @Test func summaryUsesFilteredMatchups() {
