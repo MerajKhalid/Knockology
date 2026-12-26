@@ -10,7 +10,7 @@ class DataManager: ObservableObject {
     @Published private(set) var isShowingSampleData = false
     @Published var bullpenRankings: [TeamBullpenRanking] = []
     
-    let apiService = MLBStatsAPI.shared
+    private let apiService = MLBStatsAPI.shared
     private let scoreCalculator = ScoreCalculator()
     private var cancellables = Set<AnyCancellable>()
     private var matchupsRequest: AnyCancellable?
@@ -47,7 +47,7 @@ class DataManager: ObservableObject {
         
         cacheManager.clearCache()
         
-        let publisher = apiService.fetchTodaysGames()
+        let publisher = request { try await $0.fetchGames() }
             .flatMap { (scheduleResponse: MLBScheduleResponse) -> AnyPublisher<[Matchup], Error> in
                 
                 guard !scheduleResponse.dates.isEmpty else {
@@ -110,7 +110,7 @@ class DataManager: ObservableObject {
             
             
             // CHANGED: NO FALLBACKS FOR PITCHER STATS - REAL ERA OR NOTHING
-            let awayPitcherStatsPublisher = self.apiService.fetchPitcherStats(pitcherId: awayPitcher.id)
+            let awayPitcherStatsPublisher = self.request { try await $0.fetchPitcherStats(pitcherId: awayPitcher.id) }
                 .catch { error -> AnyPublisher<PitcherStatsResponse, Error> in
                     // Return empty response instead of trying other seasons
                     return Just(PitcherStatsResponse(people: nil))
@@ -118,7 +118,7 @@ class DataManager: ObservableObject {
                         .eraseToAnyPublisher()
                 }
             
-            let homePitcherStatsPublisher = self.apiService.fetchPitcherStats(pitcherId: homePitcher.id)
+            let homePitcherStatsPublisher = self.request { try await $0.fetchPitcherStats(pitcherId: homePitcher.id) }
                 .catch { error -> AnyPublisher<PitcherStatsResponse, Error> in
                     return Just(PitcherStatsResponse(people: nil))
                         .setFailureType(to: Error.self)
@@ -236,7 +236,7 @@ class DataManager: ObservableObject {
     ) -> AnyPublisher<[Matchup], Error> {
         
         
-        return apiService.fetchTeamRoster(teamId: batterTeam.id)
+        return request { try await $0.fetchTeamRoster(teamId: batterTeam.id) }
             .flatMap { rosterResponse -> AnyPublisher<[Matchup], Error> in
     
                 // Filter for position players only
@@ -279,7 +279,7 @@ class DataManager: ObservableObject {
         let batterId = rosterPlayer.person.id
         
         // Keep fallbacks for batter stats (this is fine)
-        let batterStatsPublisher = apiService.fetchPlayerBattingStats(playerId: batterId)
+        let batterStatsPublisher = request { try await $0.fetchPlayerBattingStats(playerId: batterId) }
             .catch { error -> AnyPublisher<PlayerStatsResponse, Error> in
                 return Just(PlayerStatsResponse(people: nil))
                     .setFailureType(to: Error.self)
@@ -288,14 +288,14 @@ class DataManager: ObservableObject {
         
         // Keep fallbacks for historical matchup data (this is fine)
 
-        let vsStatsPublisher = apiService.fetchBatterVsPitcherStats(batterId: batterId, pitcherId: pitcher.id)
+        let vsStatsPublisher = request { try await $0.fetchBatterVsPitcherStats(batterId: batterId, pitcherId: pitcher.id) }
             .catch { error -> AnyPublisher<BatterVsPitcherResponse, Error> in
                 return Just(BatterVsPitcherResponse(stats: nil))
                     .setFailureType(to: Error.self)
                     .eraseToAnyPublisher()
             }
         // Keep fallbacks for recent performance (this is fine)
-        let gameLogPublisher = apiService.fetchPlayerGameLog(playerId: batterId)
+        let gameLogPublisher = request { try await $0.fetchPlayerGameLog(playerId: batterId) }
             .catch { error -> AnyPublisher<GameLogResponse, Error> in
                 return Just(GameLogResponse(stats: nil))
                     .setFailureType(to: Error.self)
@@ -488,6 +488,28 @@ class DataManager: ObservableObject {
     
     // MARK: - Helper Methods
     
+    /// Runs an async API call as a publisher that delivers on the main queue. Temporary, until loading here is async too.
+    private func request<Response>(
+        _ call: @escaping (MLBStatsAPI) async throws -> Response
+    ) -> AnyPublisher<Response, Error> {
+        let api = apiService
+        return Deferred {
+            var task: Task<Void, Never>?
+            return Future<Response, Error> { promise in
+                task = Task {
+                    do {
+                        promise(.success(try await call(api)))
+                    } catch {
+                        promise(.failure(error))
+                    }
+                }
+            }
+            .handleEvents(receiveCancel: { task?.cancel() })
+        }
+        .receive(on: DispatchQueue.main)
+        .eraseToAnyPublisher()
+    }
+    
     private func getPositionAbbreviation(_ positionType: String) -> String {
         switch positionType {
         case "Infielder": return "IF"
@@ -512,7 +534,7 @@ class DataManager: ObservableObject {
             self.bullpenRankings = cached
         }
         
-        let publisher = apiService.fetchAllTeamBullpenRankings()
+        let publisher = request { try await $0.fetchAllTeamBullpenRankings() }
             .receive(on: DispatchQueue.main)
         
         let cancellable = publisher.sink(

@@ -1,125 +1,113 @@
 // Services/MLBStatsAPI.swift
 import Foundation
-import Combine
 
-class MLBStatsAPI {
+/// Requests to statsapi.mlb.com. Failures are thrown as `MLBAPIError`, or `CancellationError` when cancelled.
+final class MLBStatsAPI: Sendable {
     static let shared = MLBStatsAPI()
-    private let session = URLSession.shared
-    let baseURL = "https://statsapi.mlb.com/api/v1"
+    
+    private static let maximumAttempts = 3
+    private let session: URLSession
+    private let baseURL = "https://statsapi.mlb.com/api/v1"
     
     private static var currentSeason: Int {
-        Calendar.current.component(.year, from: Date())
+        Calendar(identifier: .gregorian).component(.year, from: Date())
     }
     
-    private init() {}
-    
-    // MARK: - Main API Calls (NO ERA FALLBACKS)
-    
-    func fetchTodaysGames() -> AnyPublisher<MLBScheduleResponse, Error> {
-        let today = Date()
-        let dateFormatter = DateFormatter()
-        dateFormatter.dateFormat = "MM/dd/yyyy"
-        let dateString = dateFormatter.string(from: today)
-        
-        let url = URL(string: "\(baseURL)/schedule?sportId=1&date=\(dateString)&hydrate=probablePitcher")!
-        
-        return performRequest(url: url, responseType: MLBScheduleResponse.self)
+    init(session: URLSession = .shared) {
+        self.session = session
     }
     
-    func fetchPlayerBattingStats(playerId: Int, season: Int = currentSeason) -> AnyPublisher<PlayerStatsResponse, Error> {
-        let url = URL(string: "\(baseURL)/people/\(playerId)?hydrate=stats(group=[hitting],type=[season],season=\(season))")!
-        
-        return performRequest(url: url, responseType: PlayerStatsResponse.self)
+    // MARK: - Endpoints
+    
+    func fetchGames(on date: Date = Date()) async throws -> MLBScheduleResponse {
+        let formatter = DateFormatter()
+        // Fixed locale, so devices using another calendar or number system still send a valid date.
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "MM/dd/yyyy"
+        return try await fetch("/schedule?sportId=1&date=\(formatter.string(from: date))&hydrate=probablePitcher")
     }
     
-    // CHANGED: NO SEASON FALLBACKS FOR PITCHER STATS - WE WANT REAL ERA OR NOTHING
-    func fetchPitcherStats(pitcherId: Int, season: Int = currentSeason) -> AnyPublisher<PitcherStatsResponse, Error> {
-        let url = URL(string: "\(baseURL)/people/\(pitcherId)?hydrate=stats(group=[pitching],type=[season],season=\(season))")!
-        
-        return performRequest(url: url, responseType: PitcherStatsResponse.self)
+    func fetchPlayerBattingStats(playerId: Int, season: Int = currentSeason) async throws -> PlayerStatsResponse {
+        try await fetch("/people/\(playerId)?hydrate=stats(group=[hitting],type=[season],season=\(season))")
     }
     
-    // KEEP FALLBACKS FOR HISTORICAL DATA (this is fine)
-    func fetchBatterVsPitcherStats(batterId: Int, pitcherId: Int) -> AnyPublisher<BatterVsPitcherResponse, Error> {
-        let url = URL(string: "\(baseURL)/people/\(batterId)/stats?stats=vsPlayer&opposingPlayerId=\(pitcherId)&group=hitting")!
-        
-        return performRequest(url: url, responseType: BatterVsPitcherResponse.self)
+    func fetchPitcherStats(pitcherId: Int, season: Int = currentSeason) async throws -> PitcherStatsResponse {
+        try await fetch("/people/\(pitcherId)?hydrate=stats(group=[pitching],type=[season],season=\(season))")
     }
     
-    func fetchTeamBullpenStats(teamId: Int, season: Int = currentSeason) -> AnyPublisher<TeamStatsResponse, Error> {
-        let url = URL(string: "\(baseURL)/teams/\(teamId)/stats?stats=season&season=\(season)&group=pitching")!
-        
-        return performRequest(url: url, responseType: TeamStatsResponse.self)
+    func fetchBatterVsPitcherStats(batterId: Int, pitcherId: Int) async throws -> BatterVsPitcherResponse {
+        try await fetch("/people/\(batterId)/stats?stats=vsPlayer&opposingPlayerId=\(pitcherId)&group=hitting")
     }
     
-    // KEEP FALLBACKS FOR RECENT PERFORMANCE (this is fine)
-    func fetchPlayerGameLog(playerId: Int, limit: Int = AppConstants.recentGameCount) -> AnyPublisher<GameLogResponse, Error> {
-        let url = URL(string: "\(baseURL)/people/\(playerId)/stats?stats=gameLog&limit=\(limit)&group=hitting")!
-        
-        return performRequest(url: url, responseType: GameLogResponse.self)
+    func fetchTeamBullpenStats(teamId: Int, season: Int = currentSeason) async throws -> TeamStatsResponse {
+        try await fetch("/teams/\(teamId)/stats?stats=season&season=\(season)&group=pitching")
     }
     
-    func fetchTeamRoster(teamId: Int) -> AnyPublisher<RosterResponse, Error> {
-        let url = URL(string: "\(baseURL)/teams/\(teamId)/roster")!
-        
-        return performRequest(url: url, responseType: RosterResponse.self)
+    func fetchPlayerGameLog(playerId: Int, limit: Int = AppConstants.recentGameCount) async throws -> GameLogResponse {
+        try await fetch("/people/\(playerId)/stats?stats=gameLog&limit=\(limit)&group=hitting")
     }
     
-    func fetchAllTeamBullpenRankings() -> AnyPublisher<[TeamBullpenRanking], Error> {
-        let url = URL(string: "\(baseURL)/teams?sportId=1")!
+    func fetchTeamRoster(teamId: Int) async throws -> RosterResponse {
+        try await fetch("/teams/\(teamId)/roster")
+    }
+    
+    /// Every team ranked by pitching ERA, best first.
+    func fetchAllTeamBullpenRankings() async throws -> [TeamBullpenRanking] {
+        let response: TeamsResponse = try await fetch("/teams?sportId=1")
         
-        return performRequest(url: url, responseType: TeamsResponse.self)
-            .flatMap { response in
-                let teamPublishers = response.teams.map { team in
-                    self.fetchTeamBullpenStats(teamId: team.id)
-                        .map { statsResponse in
-                            let stats: TeamPitchingStats
-                            if let teamStats = statsResponse.stats?.first?.splits.first?.stat {
-                                stats = teamStats
-                            } else {
-                                stats = TeamPitchingStats.empty
-                            }
-                            
-                            return TeamBullpenRanking(
-                                teamId: team.id,
-                                teamName: team.name,
-                                rank: 0,
-                                stats: stats
-                            )
-                        }
-                        .catch { _ in
-                            Just(TeamBullpenRanking.empty).setFailureType(to: Error.self)
-                        }
-                }
-                
-                return Publishers.MergeMany(teamPublishers)
-                    .collect()
-                    .map { rankings in
-                        rankings.sorted { $0.stats.era < $1.stats.era }
-                            .enumerated()
-                            .map { index, ranking in
-                                var rankedStats = ranking
-                                rankedStats.rank = index + 1
-                                return rankedStats
-                            }
+        let rankings = try await withThrowingTaskGroup(of: TeamBullpenRanking.self) { group in
+            for team in response.teams {
+                group.addTask {
+                    do {
+                        let stats = try await self.fetchTeamBullpenStats(teamId: team.id).stats?.first?.splits.first?.stat
+                        return TeamBullpenRanking(teamId: team.id, teamName: team.name, rank: 0, stats: stats ?? .empty)
+                    } catch is MLBAPIError {
+                        return .empty
                     }
+                }
             }
-            .eraseToAnyPublisher()
+            return try await group.reduce(into: []) { $0.append($1) }
+        }
+        
+        return rankings
+            .sorted { $0.stats.era < $1.stats.era }
+            .enumerated()
+            .map { index, ranking in
+                var ranking = ranking
+                ranking.rank = index + 1
+                return ranking
+            }
     }
     
-    // MARK: - Helper Methods
+    // MARK: - Requests
     
-    func performRequest<T: Codable>(url: URL, responseType: T.Type) -> AnyPublisher<T, Error> {
-        var request = URLRequest(url: url)
+    private func fetch<Response: Decodable>(_ path: String) async throws -> Response {
+        var request = URLRequest(url: URL(string: baseURL + path)!)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("Knockology/1.0", forHTTPHeaderField: "User-Agent")
-        request.timeoutInterval = 30.0
+        request.timeoutInterval = 30
         
-        return session.dataTaskPublisher(for: request)
-            .map(\.data)
-            .decode(type: T.self, decoder: JSONDecoder())
-            .retry(2)
-            .receive(on: DispatchQueue.main)
-            .eraseToAnyPublisher()
+        var attempt = 1
+        while true {
+            do {
+                return try await send(request)
+            } catch let error as MLBAPIError where error.isTemporary && attempt < Self.maximumAttempts {
+                attempt += 1
+            }
+        }
+    }
+    
+    private func send<Response: Decodable>(_ request: URLRequest) async throws -> Response {
+        do {
+            let (data, response) = try await session.data(for: request)
+            if let status = (response as? HTTPURLResponse)?.statusCode, !(200..<300).contains(status) {
+                throw MLBAPIError.badStatus(status)
+            }
+            return try JSONDecoder().decode(Response.self, from: data)
+        } catch let error as URLError {
+            throw error.code == .cancelled ? CancellationError() : MLBAPIError.network(error)
+        } catch let error as DecodingError {
+            throw MLBAPIError.unreadableResponse(error)
+        }
     }
 }
