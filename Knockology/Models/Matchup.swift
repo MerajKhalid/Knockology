@@ -21,6 +21,14 @@ struct HistoricalMatchup: Codable {
     let homeRuns: Int
     let battingAverage: Double
     let sluggingPercentage: Double
+    
+    /// At-bats needed before the history is trusted fully, in scoring and in warnings.
+    static let fullConfidenceAtBats = 10
+    
+    /// True when there is some history, but too little to rely on.
+    var hasFewAtBats: Bool {
+        atBats > 0 && atBats < Self.fullConfidenceAtBats
+    }
 }
 
 extension Matchup {

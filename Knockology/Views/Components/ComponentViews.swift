@@ -67,6 +67,10 @@ struct MatchupRowView: View {
                         .foregroundColor(.white)
                         .clipShape(Capsule())
                 }
+                
+                if matchup.historicalStats.hasFewAtBats {
+                    FewAtBatsWarning(atBats: matchup.historicalStats.atBats)
+                }
             }
         }
         .padding(.vertical, 4)
@@ -290,6 +294,10 @@ struct TopMatchupRow: View {
                 Text("\(matchup.batter.team) @ \(matchup.pitcher.team)")
                     .font(.caption)
                     .foregroundColor(.secondary)
+                
+                if matchup.historicalStats.hasFewAtBats {
+                    FewAtBatsWarning(atBats: matchup.historicalStats.atBats)
+                }
             }
             
             Spacer()

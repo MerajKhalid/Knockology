@@ -34,6 +34,34 @@ final class SampleDataUITests: XCTestCase {
     }
 
     @MainActor
+    func testFewAtBatsWarningAppearsInListAndDetail() throws {
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["-useSampleData", "YES"]
+        app.launch()
+
+        let prompt = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        if prompt.waitForExistence(timeout: 3) {
+            prompt.buttons.element(boundBy: 0).tap()
+        }
+
+        XCTAssertTrue(app.staticTexts["Only 6 at-bats"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "list")
+        app.staticTexts["Sample Faces Missing ERA"].firstMatch.tap()
+        let detail = app.staticTexts["Only 6 at-bats against this pitcher. History is half the score, so treat it with caution."]
+        XCTAssertTrue(detail.waitForExistence(timeout: 5))
+        attachScreenshot(named: "detail")
+    }
+
+    @MainActor
+    private func attachScreenshot(named name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    @MainActor
     private func setSampleData(_ isOn: Bool, in app: XCUIApplication) {
         app.tabBars.buttons["Settings"].tap()
         let toggle = app.switches["Use Sample Data"].firstMatch

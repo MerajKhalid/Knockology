@@ -117,6 +117,10 @@ struct MatchupDetailView: View {
                         .clipShape(Capsule())
                 }
             }
+            
+            if matchup.historicalStats.hasFewAtBats {
+                FewAtBatsWarning(atBats: matchup.historicalStats.atBats, style: .detailed)
+            }
         }
         .padding()
         .background(.thinMaterial)

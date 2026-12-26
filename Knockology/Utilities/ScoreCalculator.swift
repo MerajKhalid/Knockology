@@ -51,7 +51,7 @@ class ScoreCalculator {
         let baseScore = (avgScore * 0.7 + slugScore * 0.3)
         
         // Apply sample size confidence adjustment (75% floor, full confidence at 10+ AB)
-        let confidence = max(0.75, min(1.0, Double(stats.atBats) / 10.0))
+        let confidence = max(0.75, min(1.0, Double(stats.atBats) / Double(HistoricalMatchup.fullConfidenceAtBats)))
         
         return baseScore * confidence
     }

@@ -33,6 +33,11 @@ struct ScoreCalculatorTests {
         #expect(abs(result.components.historicalMatchupScore - expected) < tolerance)
     }
 
+    @Test(arguments: [(0, false), (1, true), (9, true), (10, false)])
+    func warnsOnlyForSmallHistory(atBats: Int, expected: Bool) {
+        #expect(Fixtures.history(atBats: atBats).hasFewAtBats == expected)
+    }
+
     @Test(arguments: [(0.200, 20.0), (0.250, 50.0), (0.290, 70.0), (0.333, 90.0), (0.350, 95.0), (0.420, 100.0)])
     func seasonBattingScore(average: Double, expected: Double) {
         #expect(abs(score(average: average).components.seasonBattingScore - expected) < tolerance)
