@@ -108,8 +108,6 @@ class ScoreCalculator {
         // Convert to percentage and scale to 100
         let hitGamePercentage = Double(gamesWithHits) / Double(totalGames)
         let score = hitGamePercentage * 100
-        
-        print("🔍 SCORING DEBUG: Recent Performance - \(gamesWithHits)/\(totalGames) games with hits = \(score)")
         return min(score, 100) // Cap at 100
     }
 

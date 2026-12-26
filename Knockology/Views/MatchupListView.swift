@@ -6,20 +6,6 @@ struct MatchupListView: View {
     
     var body: some View {
         VStack {
-            // Debug info at the top
-            VStack {
-                Text("DEBUG INFO:")
-                    .font(.headline)
-                    .foregroundColor(.red)
-                
-                Text("Total matchups: \(viewModel.matchups.count)")
-                Text("Filtered matchups: \(viewModel.filteredMatchups.count)")
-                Text("Min at-bats: \(viewModel.minAtBats)")
-                Text("Selected favorability: \(viewModel.selectedFavorability?.rawValue ?? "None")")
-            }
-            .padding()
-            .background(Color.gray.opacity(0.1))
-            
             if viewModel.isShowingSampleData {
                 SampleDataBanner()
                     .padding(.horizontal)
@@ -35,27 +21,11 @@ struct MatchupListView: View {
                         viewModel.loadMatchups()
                     }
                 } else if viewModel.filteredMatchups.isEmpty {
-                    VStack {
-                        if !viewModel.matchups.isEmpty {
-                            Text("FILTERED MATCHUPS IS EMPTY!")
-                                .foregroundColor(.red)
-                                .font(.headline)
-                            Text("Raw matchups exist but filtered is empty - check filters!")
-                                .foregroundColor(.orange)
-                        }
-                        EmptyStateView()
-                    }
+                    EmptyStateView()
                 } else {
                     matchupsList
                 }
             }
-        }
-        .onAppear {
-            print("🔍 DEBUG: MatchupListView appeared")
-            print("🔍 DEBUG: Total matchups: \(viewModel.matchups.count)")
-            print("🔍 DEBUG: Filtered matchups: \(viewModel.filteredMatchups.count)")
-            print("🔍 DEBUG: Min at-bats: \(viewModel.minAtBats)")
-            print("🔍 DEBUG: Selected favorability: \(viewModel.selectedFavorability?.rawValue ?? "None")")
         }
     }
     

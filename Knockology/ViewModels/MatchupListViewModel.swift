@@ -85,9 +85,6 @@ class MatchupListViewModel: ObservableObject {
     }
     
     private func applyFiltersAndSort(matchups: [Matchup], minAB: Int, favorability: MatchupScore.Favorability?, sortBy: SortOption) -> [Matchup] {
-        print("🔍 DEBUG: Applying filters - minAB: \(minAB), favorability: \(favorability?.rawValue ?? "None")")
-        print("🔍 DEBUG: Input matchups: \(matchups.count)")
-        
         let filtered = matchups.filter { matchup in
             let meetsMinAB = matchup.historicalStats.atBats >= minAB
             let meetsFavorability = favorability == nil || matchup.calculatedScore.favorability == favorability
@@ -95,8 +92,6 @@ class MatchupListViewModel: ObservableObject {
 
             return meetsMinAB && meetsFavorability
         }
-        
-        print("🔍 DEBUG: After filtering: \(filtered.count) matchups")
         
         let sorted = filtered.sorted { lhs, rhs in
             switch sortBy {
@@ -107,7 +102,6 @@ class MatchupListViewModel: ObservableObject {
             }
         }
         
-        print("🔍 DEBUG: After sorting: \(sorted.count) matchups")
         return sorted
     }
     

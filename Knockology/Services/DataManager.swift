@@ -1,4 +1,4 @@
-// Services/DataManager.swift - NO ERA FALLBACKS, ENHANCED ERA DEBUGGING
+// Services/DataManager.swift
 import Foundation
 import Combine
 
@@ -25,10 +25,6 @@ class DataManager: ObservableObject {
         }
     }
     
-    // MARK: - DEBUG API RESPONSES
-    
-
-    
     // MARK: - MAIN LOADING METHOD - NO ERA FALLBACKS
     
     func loadTodaysMatchups() {
@@ -50,13 +46,6 @@ class DataManager: ObservableObject {
         error = nil
         
         cacheManager.clearCache()
-        
-       let today = Date()
-       let dateFormatter = DateFormatter()
-       dateFormatter.dateFormat = "MM/dd/yyyy"
-       let dateString = dateFormatter.string(from: today)
-       //let dateString = "06/20/2025"  // Change this to whatever date you want
-
         
         let publisher = apiService.fetchTodaysGames()
             .flatMap { (scheduleResponse: MLBScheduleResponse) -> AnyPublisher<[Matchup], Error> in
@@ -84,8 +73,6 @@ class DataManager: ObservableObject {
             receiveValue: { matchups in
                 self.matchups = matchups
                 self.lastUpdated = Date()
-                
-                // Log sample matchups with REAL ERA values
             }
         )
     }
@@ -304,14 +291,7 @@ class DataManager: ObservableObject {
         // Keep fallbacks for historical matchup data (this is fine)
 
         let vsStatsPublisher = apiService.fetchBatterVsPitcherStats(batterId: batterId, pitcherId: pitcher.id)
-            .handleEvents(
-                receiveOutput: { response in
-                    print("🔍 API DEBUG: Batter \(batterId) vs Pitcher \(pitcher.id) (\(pitcher.name))")
-                    print("🔍 API DEBUG: API URL would be: https://statsapi.mlb.com/api/v1/people/\(batterId)/stats?stats=vsPlayer&opposingPlayerId=\(pitcher.id)")
-                }
-            )
             .catch { error -> AnyPublisher<BatterVsPitcherResponse, Error> in
-                print("🔍 HISTORICAL DEBUG: Error fetching vs stats: \(error)")
                 return Just(BatterVsPitcherResponse(stats: nil))
                     .setFailureType(to: Error.self)
                     .eraseToAnyPublisher()
@@ -405,18 +385,11 @@ class DataManager: ObservableObject {
     
     private func createHistoricalMatchup(from response: BatterVsPitcherResponse, expectedBatterId: Int, expectedPitcherId: Int) -> HistoricalMatchup {
         guard let allStatGroups = response.stats, !allStatGroups.isEmpty else {
-            print("🔍 HISTORICAL DEBUG: No stat groups found")
-            
             return HistoricalMatchup(atBats: 0, hits: 0, homeRuns: 0, battingAverage: 0.0, sluggingPercentage: 0.0)
         }
         
-        
-        print("🔍 HISTORICAL DEBUG: Verifying data for batter \(expectedBatterId) vs pitcher \(expectedPitcherId)")
-        
         // Look for the "vsPlayerTotal" group first (most reliable - avoids double counting)
-        for (index, statGroup) in allStatGroups.enumerated() {
-            print("🔍 HISTORICAL DEBUG: Group \(index) type: \(statGroup.type?.displayName ?? "unknown")")
-            
+        for statGroup in allStatGroups {
             if statGroup.type?.displayName == "vsPlayerTotal",
                let firstSplit = statGroup.splits.first {
                 
@@ -424,13 +397,8 @@ class DataManager: ObservableObject {
                 let actualBatterId = firstSplit.batter?.id ?? -1
                 let actualPitcherId = firstSplit.pitcher?.id ?? -1
                 
-                print("🔍 HISTORICAL DEBUG: Expected batter \(expectedBatterId), got \(actualBatterId)")
-                print("🔍 HISTORICAL DEBUG: Expected pitcher \(expectedPitcherId), got \(actualPitcherId)")
-                
                 if actualBatterId == expectedBatterId && actualPitcherId == expectedPitcherId {
                     let stats = firstSplit.stat
-                    print("🔍 HISTORICAL DEBUG: ✅ VERIFIED and using vsPlayerTotal: \(stats.atBats) AB, \(stats.hits) H")
-                    
                     return HistoricalMatchup(
                         atBats: stats.atBats,
                         hits: stats.hits,
@@ -438,14 +406,9 @@ class DataManager: ObservableObject {
                         battingAverage: stats.avg,
                         sluggingPercentage: stats.slg
                     )
-                } else {
-                    print("🔍 HISTORICAL DEBUG: ❌ PLAYER MISMATCH! Data contamination detected!")
-                    print("🔍 HISTORICAL DEBUG: This data belongs to batter \(actualBatterId), not \(expectedBatterId)")
                 }
             }
         }
-        
-        print("🔍 HISTORICAL DEBUG: No verified vsPlayerTotal found, trying individual seasons...")
         
         // Fallback: sum individual years from "vsPlayer" group only (with verification)
         var totalAtBats = 0
@@ -463,16 +426,12 @@ class DataManager: ObservableObject {
                         totalAtBats += split.stat.atBats
                         totalHits += split.stat.hits
                         totalHomeRuns += split.stat.homeRuns
-                        print("🔍 HISTORICAL DEBUG: Adding verified season: \(split.stat.atBats) AB, \(split.stat.hits) H")
-                    } else {
-                        print("🔍 HISTORICAL DEBUG: Skipping mismatched split: batter \(actualBatterId) vs pitcher \(actualPitcherId)")
                     }
                 }
             }
         }
         
         let battingAverage = totalAtBats > 0 ? Double(totalHits) / Double(totalAtBats) : 0.0
-        print("🔍 HISTORICAL DEBUG: Final verified aggregated: \(totalAtBats) AB, \(totalHits) H")
         
         return HistoricalMatchup(
             atBats: totalAtBats,

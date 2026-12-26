@@ -1,4 +1,4 @@
-// Models/APIResponseModels.swift - ENHANCED ERA DEBUGGING
+// Models/APIResponseModels.swift
 import Foundation
 
 // MARK: - Schedule Response Models
@@ -126,7 +126,7 @@ struct PlayerBattingStats: Codable {
     }
 }
 
-// MARK: - Pitcher Stats Response (ENHANCED ERA DEBUGGING)
+// MARK: - Pitcher Stats Response
 struct PitcherStatsResponse: Codable {
     let people: [PitcherInfo]?
 }
@@ -209,26 +209,22 @@ struct PitcherStats: Codable {
             era = 0.0
         }
         
-        // Parse innings pitched with debugging
+        // Parse innings pitched
         if let ipString = try? container.decode(String.self, forKey: .inningsPitched) {
             inningsPitched = Double(ipString) ?? 0.0
         } else if let ipDouble = try? container.decode(Double.self, forKey: .inningsPitched) {
             inningsPitched = ipDouble
-            print("🔍 ERA DEBUG: IP from double: \(inningsPitched)")
         } else {
             inningsPitched = 0.0
-            print("🔍 ERA DEBUG: No IP found, using 0.0")
         }
         
-        // Parse WHIP with debugging
+        // Parse WHIP
         if let whipString = try? container.decode(String.self, forKey: .whip) {
             whip = Double(whipString) ?? 0.0
         } else if let whipDouble = try? container.decode(Double.self, forKey: .whip) {
             whip = whipDouble
-            print("🔍 ERA DEBUG: WHIP from double: \(whip)")
         } else {
             whip = 0.0
-            print("🔍 ERA DEBUG: No WHIP found, using 0.0")
         }
         
     }

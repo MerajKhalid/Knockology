@@ -1,21 +1,5 @@
 // Utilities/Extensions.swift
-import Foundation
 import SwiftUI
-
-extension DateFormatter {
-    static let apiDateFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter
-    }()
-    
-    static let displayDateFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .none
-        return formatter
-    }()
-}
 
 extension Color {
     init(_ favorabilityColor: String) {

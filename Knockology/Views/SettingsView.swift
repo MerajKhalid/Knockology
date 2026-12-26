@@ -79,9 +79,6 @@ struct SettingsView: View {
                         Text("MLB Stats API")
                             .foregroundColor(.secondary)
                     }
-                    
-                    Link("Privacy Policy", destination: URL(string: "https://your-app-website.com/privacy")!)
-                    Link("Terms of Service", destination: URL(string: "https://your-app-website.com/terms")!)
                 }
             }
             .navigationTitle("Settings")
