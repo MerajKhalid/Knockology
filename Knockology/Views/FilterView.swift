@@ -2,7 +2,7 @@
 import SwiftUI
 
 struct FilterView: View {
-    @ObservedObject var viewModel: MatchupListViewModel
+    @Bindable var viewModel: MatchupListViewModel
     @Environment(\.dismiss) private var dismiss
     
     var body: some View {
@@ -47,9 +47,7 @@ struct FilterView: View {
                 
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button("Reset") {
-                        viewModel.minAtBats = AppConstants.minimumAtBatsDefault
-                        viewModel.selectedFavorability = nil
-                        viewModel.sortBy = .score
+                        viewModel.resetFilters()
                     }
                 }
             }

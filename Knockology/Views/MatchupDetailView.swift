@@ -3,12 +3,6 @@ import SwiftUI
 
 struct MatchupDetailView: View {
     let matchup: Matchup
-    @StateObject private var viewModel: MatchupDetailViewModel
-    
-    init(matchup: Matchup) {
-        self.matchup = matchup
-        self._viewModel = StateObject(wrappedValue: MatchupDetailViewModel(matchup: matchup))
-    }
     
     var body: some View {
         ScrollView {
@@ -40,7 +34,7 @@ struct MatchupDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
-                ShareLink(item: viewModel.shareMatchup()) {
+                ShareLink(item: matchup.shareText) {
                     Image(systemName: "square.and.arrow.up")
                 }
             }

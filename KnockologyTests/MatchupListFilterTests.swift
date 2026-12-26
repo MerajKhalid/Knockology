@@ -4,8 +4,9 @@ import Testing
 @MainActor
 struct MatchupListFilterTests {
     private func viewModel(_ matchups: [Matchup]) -> MatchupListViewModel {
-        let viewModel = MatchupListViewModel()
-        viewModel.dataManager.matchups = matchups
+        let dataManager = DataManager(alwaysUseSampleData: true)
+        dataManager.matchups = matchups
+        let viewModel = MatchupListViewModel(dataManager: dataManager)
         return viewModel
     }
 
@@ -57,7 +58,7 @@ struct MatchupListFilterTests {
             Fixtures.matchup(name: "B", score: 60, favorability: .neutral),
             Fixtures.matchup(name: "Hidden", score: 0, historyAtBats: 0)
         ])
-        #expect(viewModel.averageScore == 70)
-        #expect(viewModel.favorableMatchupsCount == 1)
+        #expect(viewModel.filteredMatchups.averageScore == 70)
+        #expect(viewModel.filteredMatchups.favorableCount == 1)
     }
 }

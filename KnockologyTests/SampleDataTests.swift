@@ -22,7 +22,7 @@ struct SampleDataTests {
 
     @Test func loadingInSampleModeShowsLabeledMatchups() {
         let viewModel = MatchupListViewModel(dataManager: DataManager(alwaysUseSampleData: true))
-        viewModel.loadMatchups()
+        viewModel.dataManager.loadTodaysMatchups()
         #expect(viewModel.matchups.count == SampleData.matchups.count)
         #expect(viewModel.isShowingSampleData)
         #expect(!viewModel.isLoading)

@@ -2,9 +2,12 @@
 import SwiftUI
 
 struct ContentView: View {
-    @StateObject private var viewModel = MatchupListViewModel()
+    @State private var viewModel: MatchupListViewModel
     @State private var showingFilters = false
-
+    
+    init(dataManager: DataManager) {
+        _viewModel = State(initialValue: MatchupListViewModel(dataManager: dataManager))
+    }
     
     var body: some View {
         NavigationView {
@@ -33,12 +36,12 @@ struct ContentView: View {
             }
         }
         .onAppear {
-            viewModel.dataManager.loadTodaysMatchups()
+            viewModel.dataManager.loadIfNeeded()
         }
     }
 }
 
 
 #Preview {
-    ContentView()
+    ContentView(dataManager: DataManager(alwaysUseSampleData: true))
 }

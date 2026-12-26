@@ -1,11 +1,13 @@
 // Notifications/NotificationManager.swift
 import Foundation
+import Observation
 import UserNotifications
 
-class NotificationManager: ObservableObject {
+@Observable
+final class NotificationManager {
     static let shared = NotificationManager()
     
-    @Published var hasPermission = false
+    var hasPermission = false
     
     private init() {
         checkPermission()

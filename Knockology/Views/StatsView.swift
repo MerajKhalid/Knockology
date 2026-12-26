@@ -2,9 +2,15 @@
 import SwiftUI
 
 struct StatsView: View {
-    @StateObject private var viewModel = MatchupListViewModel()
+    @State private var viewModel: MatchupListViewModel
+    
+    init(dataManager: DataManager) {
+        _viewModel = State(initialValue: MatchupListViewModel(dataManager: dataManager))
+    }
     
     var body: some View {
+        let matchups = viewModel.filteredMatchups
+        
         NavigationView {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
@@ -22,7 +28,7 @@ struct StatsView: View {
                         
                         StatCard(
                             title: "Favorable",
-                            value: "\(viewModel.favorableMatchupsCount)",
+                            value: "\(matchups.favorableCount)",
                             icon: "arrow.up.circle.fill",
                             color: .green
                         )
@@ -31,7 +37,7 @@ struct StatsView: View {
                     HStack(spacing: 15) {
                         StatCard(
                             title: "Avg Score",
-                            value: String(format: "%.1f", viewModel.averageScore),
+                            value: String(format: "%.1f", matchups.averageScore),
                             icon: "chart.line.uptrend.xyaxis"
                         )
                         
@@ -50,7 +56,7 @@ struct StatsView: View {
                             .padding(.horizontal)
                         
                         LazyVStack {
-                            ForEach(topMatchups, id: \.id) { item in
+                            ForEach(topMatchups(in: matchups), id: \.id) { item in
                                 TopMatchupRow(matchup: item.matchup, rank: item.rank)
                             }
                         }
@@ -62,11 +68,11 @@ struct StatsView: View {
             }
             .navigationTitle("Statistics")
             .refreshable {
-                viewModel.refreshMatchups()
+                await viewModel.dataManager.refresh()
             }
         }
         .onAppear {
-            viewModel.loadMatchups()
+            viewModel.dataManager.loadIfNeeded()
         }
     }
     
@@ -80,8 +86,8 @@ struct StatsView: View {
         }
     }
     
-    private var topMatchups: [TopMatchupItem] {
-        Array(viewModel.filteredMatchups.prefix(5).enumerated()).map { index, matchup in
+    private func topMatchups(in matchups: [Matchup]) -> [TopMatchupItem] {
+        Array(matchups.prefix(5).enumerated()).map { index, matchup in
             TopMatchupItem(matchup: matchup, rank: index + 1)
         }
     }

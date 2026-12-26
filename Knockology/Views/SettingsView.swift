@@ -2,7 +2,7 @@
 import SwiftUI
 
 struct SettingsView: View {
-    @ObservedObject private var notificationManager = NotificationManager.shared
+    private let notificationManager = NotificationManager.shared
     @AppStorage(SampleData.enabledKey) private var useSampleData = false
     @State private var enablePushNotifications = false
     @State private var minScoreForAlerts = AppConstants.highScoreThreshold

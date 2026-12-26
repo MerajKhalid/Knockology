@@ -161,6 +161,37 @@ struct DataManagerTests {
         #expect(manager.error == nil)
     }
 
+    @Test func loadIfNeededKeepsRecentMatchups() async throws {
+        let manager = try makeManager()
+        try await load(manager)
+        manager.loadIfNeeded()
+        #expect(!manager.isLoading)
+    }
+
+    @Test func loadIfNeededDoesNotRestartALoad() async throws {
+        let manager = try makeManager(delayedPath: "/schedule?")
+        manager.loadIfNeeded()
+        try await Task.sleep(for: .milliseconds(100))
+        manager.loadIfNeeded()
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(StubURLProtocol.requestedURLs.count { $0.contains("/schedule?") } == 1)
+    }
+
+    @Test func loadIfNeededReplacesOldMatchups() async throws {
+        let manager = try makeManager()
+        try await load(manager)
+        manager.loadIfNeeded(now: Date().addingTimeInterval(AppConstants.matchupLifetime + 1))
+        #expect(manager.isLoading)
+    }
+
+    @Test func loadIfNeededTriesAgainAfterAFailure() async throws {
+        let manager = try makeManager(failing: ["/schedule?"])
+        try await load(manager)
+        #expect(manager.error != nil)
+        manager.loadIfNeeded()
+        #expect(manager.isLoading)
+    }
+
     @Test func scoresUseTeamPitchingRankingsEvenWhenTheyArriveLast() async throws {
         let manager = try makeManager(delayedPath: "/teams?")
         try await load(manager)

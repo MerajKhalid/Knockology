@@ -3,28 +3,30 @@ import SwiftUI
 
 @main
 struct KnockologyApp: App {
-    @StateObject private var notificationManager = NotificationManager.shared
+    @State private var dataManager = DataManager()
     
     var body: some Scene {
         WindowGroup {
-            MainTabView()
+            MainTabView(dataManager: dataManager)
                 .onAppear {
-                    notificationManager.requestPermission()
+                    NotificationManager.shared.requestPermission()
                 }
         }
     }
 }
 
 struct MainTabView: View {
+    let dataManager: DataManager
+    
     var body: some View {
         TabView {
-            ContentView()
+            ContentView(dataManager: dataManager)
                 .tabItem {
                     Image(systemName: "list.bullet")
                     Text("Matchups")
                 }
             
-            StatsView()
+            StatsView(dataManager: dataManager)
                 .tabItem {
                     Image(systemName: "chart.bar")
                     Text("Stats")

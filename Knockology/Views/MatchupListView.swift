@@ -2,7 +2,7 @@
 import SwiftUI
 
 struct MatchupListView: View {
-    @ObservedObject var viewModel: MatchupListViewModel
+    let viewModel: MatchupListViewModel
     
     var body: some View {
         VStack {
@@ -13,24 +13,26 @@ struct MatchupListView: View {
             
             // Main content
             Group {
+                let matchups = viewModel.filteredMatchups
+                
                 if viewModel.isLoading {
                     ProgressView("Loading matchups...")
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if let error = viewModel.error {
                     ErrorView(error: error) {
-                        viewModel.loadMatchups()
+                        viewModel.dataManager.loadTodaysMatchups()
                     }
-                } else if viewModel.filteredMatchups.isEmpty {
+                } else if matchups.isEmpty {
                     EmptyStateView()
                 } else {
-                    matchupsList
+                    list(of: matchups)
                 }
             }
         }
     }
     
-    private var matchupsList: some View {
-        List(viewModel.filteredMatchups) { matchup in
+    private func list(of matchups: [Matchup]) -> some View {
+        List(matchups) { matchup in
             NavigationLink(destination: MatchupDetailView(matchup: matchup)) {
                 MatchupRowView(matchup: matchup)
             }
@@ -38,14 +40,14 @@ struct MatchupListView: View {
         }
         .listStyle(PlainListStyle())
         .refreshable {
-            viewModel.loadMatchups()
+            await viewModel.dataManager.refresh()
         }
     }
 }
 
 #Preview("Sample data") {
     let viewModel = MatchupListViewModel(dataManager: DataManager(alwaysUseSampleData: true))
-    viewModel.loadMatchups()
+    viewModel.dataManager.loadIfNeeded()
     return NavigationStack {
         MatchupListView(viewModel: viewModel)
     }

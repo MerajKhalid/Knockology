@@ -1,21 +1,22 @@
 // Services/DataManager.swift
 import Foundation
-import Combine
+import Observation
 
 /// Holds today's matchups and the state of loading them.
+@Observable
 @MainActor
-class DataManager: ObservableObject {
-    @Published var matchups: [Matchup] = []
-    @Published private(set) var isLoading = false
-    @Published private(set) var error: Error?
-    @Published private(set) var lastUpdated: Date?
-    @Published private(set) var isShowingSampleData = false
+final class DataManager {
+    var matchups: [Matchup] = []
+    private(set) var isLoading = false
+    private(set) var error: Error?
+    private(set) var lastUpdated: Date?
+    private(set) var isShowingSampleData = false
     
     private let loader: MatchupLoader
     private let cacheManager: CacheManager
     private let alwaysUseSampleData: Bool
-    private var loadTask: Task<Void, Never>?
-    private var rankingsTask: Task<[TeamBullpenRanking], Never>?
+    @ObservationIgnored private var loadTask: Task<Void, Never>?
+    @ObservationIgnored private var rankingsTask: Task<[TeamBullpenRanking], Never>?
     
     /// Pass `alwaysUseSampleData: true` in previews and tests to avoid all network requests.
     init(
@@ -35,7 +36,7 @@ class DataManager: ObservableObject {
         // Stop any earlier load so it can't replace what is loaded now.
         loadTask?.cancel()
         
-        if alwaysUseSampleData || SampleData.isEnabled {
+        if wantsSampleData {
             showSampleData()
             return
         }
@@ -63,6 +64,25 @@ class DataManager: ObservableObject {
             }
             isLoading = false
         }
+    }
+    
+    /// Loads unless recent matchups are already shown or on their way. Call when a screen appears.
+    func loadIfNeeded(now: Date = Date()) {
+        if wantsSampleData == isShowingSampleData {
+            if isLoading || isShowingSampleData { return }
+            if error == nil, let lastUpdated, now.timeIntervalSince(lastUpdated) < AppConstants.matchupLifetime { return }
+        }
+        loadTodaysMatchups()
+    }
+    
+    /// Loads again and returns when it's done, for pull to refresh.
+    func refresh() async {
+        loadTodaysMatchups()
+        await loadTask?.value
+    }
+    
+    private var wantsSampleData: Bool {
+        alwaysUseSampleData || SampleData.isEnabled
     }
     
     private func showSampleData() {

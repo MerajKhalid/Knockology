@@ -1,22 +1,15 @@
 // ViewModels/MatchupListViewModel.swift
 import Foundation
-import Combine
+import Observation
 
+/// Filters and sorts the shared matchups. Each screen has its own, so filters on one don't affect another.
+@Observable
 @MainActor
-class MatchupListViewModel: ObservableObject {
-    @Published var matchups: [Matchup] = []
-    @Published var filteredMatchups: [Matchup] = []
-    @Published var isLoading = false
-    @Published var error: Error?
-    @Published var minAtBats: Int = AppConstants.minimumAtBatsDefault
-    @Published var selectedFavorability: MatchupScore.Favorability?
-    @Published var sortBy: SortOption = .score
-    @Published var lastUpdated: Date?
-    @Published private(set) var isShowingSampleData = false
-    
-    // Make dataManager accessible for testing
+final class MatchupListViewModel {
     let dataManager: DataManager
-    private var cancellables = Set<AnyCancellable>()
+    var minAtBats = AppConstants.minimumAtBatsDefault
+    var selectedFavorability: MatchupScore.Favorability?
+    var sortBy = SortOption.score
     
     enum SortOption: String, CaseIterable {
         case score = "Score"
@@ -24,94 +17,53 @@ class MatchupListViewModel: ObservableObject {
         case recentForm = "Recent Form"
         case pitcherERA = "Pitcher ERA"
         case historicalAverage = "Historical vs Pitcher"
-        
-        var keyPath: KeyPath<Matchup, Double> {
-            switch self {
-            case .score:
-                return \.calculatedScore.overallScore
-            case .battingAverage:
-                return \.batter.battingAverage
-            case .recentForm:
-                return \.recentPerformance.average
-            case .pitcherERA:
-                return \.pitcher.era
-            case .historicalAverage:
-                return \.historicalStats.battingAverage
-            }
-        }
     }
     
-    init(dataManager: DataManager? = nil) {
-        self.dataManager = dataManager ?? DataManager()
-        setupBindings()
+    init(dataManager: DataManager) {
+        self.dataManager = dataManager
     }
     
-    private func setupBindings() {
-        // Bind data manager properties
-        dataManager.$matchups
-            .assign(to: \.matchups, on: self)
-            .store(in: &cancellables)
-        
-        dataManager.$isLoading
-            .assign(to: \.isLoading, on: self)
-            .store(in: &cancellables)
-        
-        dataManager.$error
-            .assign(to: \.error, on: self)
-            .store(in: &cancellables)
-        
-        dataManager.$lastUpdated
-            .assign(to: \.lastUpdated, on: self)
-            .store(in: &cancellables)
-        
-        dataManager.$isShowingSampleData
-            .assign(to: \.isShowingSampleData, on: self)
-            .store(in: &cancellables)
-        
-        // Auto-filter when properties change
-        Publishers.CombineLatest4($matchups, $minAtBats, $selectedFavorability, $sortBy)
-            .map { [weak self] matchups, minAB, favorability, sortBy in
-                self?.applyFiltersAndSort(matchups: matchups, minAB: minAB, favorability: favorability, sortBy: sortBy) ?? []
-            }
-            .assign(to: \.filteredMatchups, on: self)
-            .store(in: &cancellables)
-    }
+    var matchups: [Matchup] { dataManager.matchups }
+    var isLoading: Bool { dataManager.isLoading }
+    var error: Error? { dataManager.error }
+    var lastUpdated: Date? { dataManager.lastUpdated }
+    var isShowingSampleData: Bool { dataManager.isShowingSampleData }
     
-    func loadMatchups() {
-        dataManager.loadTodaysMatchups()
-    }
-    
-    func refreshMatchups() {
-        dataManager.loadTodaysMatchups()
-    }
-    
-    private func applyFiltersAndSort(matchups: [Matchup], minAB: Int, favorability: MatchupScore.Favorability?, sortBy: SortOption) -> [Matchup] {
+    /// Filters and sorts every time it is read, so read it once per view update.
+    var filteredMatchups: [Matchup] {
         let filtered = matchups.filter { matchup in
-            let meetsMinAB = matchup.historicalStats.atBats >= minAB
-            let meetsFavorability = favorability == nil || matchup.calculatedScore.favorability == favorability
-            
-
-            return meetsMinAB && meetsFavorability
+            matchup.historicalStats.atBats >= minAtBats
+                && (selectedFavorability == nil || matchup.calculatedScore.favorability == selectedFavorability)
         }
         
-        let sorted = filtered.sorted { lhs, rhs in
-            switch sortBy {
-            case .pitcherERA:
-                return lhs.pitcher.era < rhs.pitcher.era // Lower ERA is better for batter
-            default:
-                return lhs[keyPath: sortBy.keyPath] > rhs[keyPath: sortBy.keyPath] // Higher is better
-            }
+        return switch sortBy {
+        case .score:
+            filtered.sorted { $0.calculatedScore.overallScore > $1.calculatedScore.overallScore }
+        case .battingAverage:
+            filtered.sorted { $0.batter.battingAverage > $1.batter.battingAverage }
+        case .recentForm:
+            filtered.sorted { $0.recentPerformance.average > $1.recentPerformance.average }
+        case .pitcherERA:
+            // A lower ERA means a better pitcher.
+            filtered.sorted { $0.pitcher.era < $1.pitcher.era }
+        case .historicalAverage:
+            filtered.sorted { $0.historicalStats.battingAverage > $1.historicalStats.battingAverage }
         }
-        
-        return sorted
     }
     
-    var favorableMatchupsCount: Int {
-        filteredMatchups.filter { $0.calculatedScore.favorability == .favorable || $0.calculatedScore.favorability == .veryFavorable }.count
+    func resetFilters() {
+        minAtBats = AppConstants.minimumAtBatsDefault
+        selectedFavorability = nil
+        sortBy = .score
+    }
+}
+
+extension [Matchup] {
+    var favorableCount: Int {
+        count { [.favorable, .veryFavorable].contains($0.calculatedScore.favorability) }
     }
     
     var averageScore: Double {
-        guard !filteredMatchups.isEmpty else { return 0 }
-        return filteredMatchups.reduce(0) { $0 + $1.calculatedScore.overallScore } / Double(filteredMatchups.count)
+        isEmpty ? 0 : reduce(0) { $0 + $1.calculatedScore.overallScore } / Double(count)
     }
 }
