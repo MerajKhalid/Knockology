@@ -15,3 +15,11 @@ extension Double {
         return text.hasPrefix("0") ? String(text.dropFirst()) : text
     }
 }
+
+extension HistoricalMatchup {
+    /// Follows the average, like ".480 in 25 at-bats" or ".333 only 6 at-bats".
+    var atBatsCaption: String {
+        let count = atBats == 1 ? "1 at-bat" : "\(atBats) at-bats"
+        return hasFewAtBats ? "only \(count)" : "in \(count)"
+    }
+}

@@ -1,7 +1,7 @@
 // Views/Components/StatLine.swift
 import SwiftUI
 
-/// A stat's name and value under a hairline. The value is colored when it has a score.
+/// A stat's name and value on one line. The value is colored when it has a score.
 struct StatLine: View {
     let title: LocalizedStringKey
     let value: String
@@ -9,18 +9,15 @@ struct StatLine: View {
     var score: Double?
     
     var body: some View {
-        VStack(spacing: 0) {
-            Hairline()
-            LabeledContent {
-                Text(value)
-                    .bold()
-                    .monospacedDigit()
-                    .foregroundStyle(score.map { AnyShapeStyle(.scoreText($0)) } ?? AnyShapeStyle(.primary))
-            } label: {
-                Text(title)
-            }
-            .padding(.vertical, 9)
+        LabeledContent {
+            Text(value)
+                .bold()
+                .monospacedDigit()
+                .foregroundStyle(score.map { AnyShapeStyle(.scoreText($0)) } ?? AnyShapeStyle(.primary))
+        } label: {
+            Text(title)
         }
+        .padding(.vertical, 6)
         .accessibilityElement(children: .combine)
     }
 }

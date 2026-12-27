@@ -46,6 +46,12 @@ struct MatchupListFilterTests {
         #expect(0.0.averageText == ".000")
         #expect(1.04.averageText == "1.040")
     }
+    
+    @Test(arguments: [(1, "only 1 at-bat"), (9, "only 9 at-bats"), (10, "in 10 at-bats")])
+    func atBatsCaptionPointsOutSmallSamples(atBats: Int, caption: String) {
+        let history = HistoricalMatchup(atBats: atBats, hits: 1, homeRuns: 0, battingAverage: 0.1, sluggingPercentage: 0.1)
+        #expect(history.atBatsCaption == caption)
+    }
 
     @Test func waitsForMatchupsOnlyUntilTheFirstLoad() {
         let viewModel = MatchupListViewModel(dataManager: DataManager(alwaysUseSampleData: true))

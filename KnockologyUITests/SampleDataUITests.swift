@@ -54,9 +54,40 @@ final class SampleDataUITests: XCTestCase {
         let detail = app.staticTexts["Only 6 at-bats against this pitcher. History is half the score, so treat it with caution."]
         XCTAssertTrue(detail.waitForExistence(timeout: 5))
         attachScreenshot(named: "detail")
-        XCTAssertTrue(app.staticTexts["Weight: 50%"].exists)
-        XCTAssertEqual(app.staticTexts.matching(identifier: "Weight: 15%").count, 3)
-        XCTAssertTrue(app.staticTexts["Weight: 5%"].exists)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Share'")).firstMatch.exists)
+    }
+
+    @MainActor
+    func testDetailRowsExpandAndCollapse() throws {
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["-useSampleData", "YES"]
+        app.launch()
+
+        let prompt = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        if prompt.waitForExistence(timeout: 3) {
+            prompt.buttons.element(boundBy: 0).tap()
+        }
+
+        matchupRow("Sample Marcus Bell", in: app).tap()
+        let shares = [
+            ("Head to head", "50%"), ("Recent performance", "15%"), ("Season average", "15%"),
+            ("Pitcher analysis", "15%"), ("Opponent bullpen", "5%")
+        ]
+        for (title, share) in shares {
+            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 5), title)
+            XCTAssertEqual(row.value as? String, "Collapsed", title)
+            row.tap()
+            let shareLine = app.staticTexts.matching(
+                NSPredicate(format: "label CONTAINS 'Share of total score' AND label CONTAINS %@", share)
+            ).firstMatch
+            XCTAssertTrue(shareLine.waitForExistence(timeout: 5), title)
+            XCTAssertEqual(row.value as? String, "Expanded", title)
+            attachScreenshot(named: "detail-\(title)")
+            row.tap()
+            XCTAssertTrue(shareLine.waitForNonExistence(timeout: 5), title)
+        }
     }
 
     @MainActor
