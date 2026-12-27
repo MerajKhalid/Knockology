@@ -27,7 +27,6 @@ struct TopMatchupsView: View {
                     // Inside the scroll view so pulling to refresh works on the messages too.
                     if matchups.isEmpty {
                         MatchupListPlaceholder(viewModel: viewModel)
-                            .containerRelativeFrame(.vertical) { height, _ in height * 0.8 }
                     }
                 }
             }

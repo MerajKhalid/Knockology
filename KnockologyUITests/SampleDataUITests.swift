@@ -20,15 +20,15 @@ final class SampleDataUITests: XCTestCase {
 
         let banner = app.staticTexts["Sample data. These are not real games."]
         setSampleData(true, in: app)
-        app.tabBars.buttons["Matchups"].tap()
+        app.buttons["Matchups"].firstMatch.tap()
         XCTAssertTrue(banner.waitForExistence(timeout: 5))
         XCTAssertTrue(matchupRow("Sample Marcus Bell", in: app).exists)
 
-        app.tabBars.buttons["Stats"].tap()
+        app.buttons["Stats"].firstMatch.tap()
         XCTAssertTrue(banner.waitForExistence(timeout: 5))
 
         setSampleData(false, in: app)
-        app.tabBars.buttons["Matchups"].tap()
+        app.buttons["Matchups"].firstMatch.tap()
         XCTAssertTrue(banner.waitForNonExistence(timeout: 5))
         XCTAssertFalse(matchupRow("Sample Marcus Bell", in: app).exists)
     }
@@ -102,7 +102,7 @@ final class SampleDataUITests: XCTestCase {
             prompt.buttons.element(boundBy: 0).tap()
         }
 
-        app.tabBars.buttons["Stats"].tap()
+        app.buttons["Stats"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Top 5"].waitForExistence(timeout: 5))
         let bars = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS 'Score '"))
         XCTAssertEqual(bars.count, 5)
@@ -170,7 +170,7 @@ final class SampleDataUITests: XCTestCase {
 
     @MainActor
     private func setSampleData(_ isOn: Bool, in app: XCUIApplication) {
-        app.tabBars.buttons["Settings"].tap()
+        app.buttons["Settings"].firstMatch.tap()
         let toggle = app.switches["Use sample data"].firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         let wanted = isOn ? "1" : "0"

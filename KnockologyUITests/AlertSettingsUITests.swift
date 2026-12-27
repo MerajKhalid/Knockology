@@ -8,7 +8,7 @@ final class AlertSettingsUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launch()
-        app.tabBars.buttons["Settings"].tap()
+        app.buttons["Settings"].firstMatch.tap()
 
         let toggle = app.switches["Daily matchup alerts"].firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
@@ -27,7 +27,7 @@ final class AlertSettingsUITests: XCTestCase {
 
         app.terminate()
         app.launch()
-        app.tabBars.buttons["Settings"].tap()
+        app.buttons["Settings"].firstMatch.tap()
         XCTAssertTrue(threshold.waitForExistence(timeout: 5))
         XCTAssertEqual(toggle.value as? String, "1")
 

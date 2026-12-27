@@ -8,6 +8,16 @@ struct MatchupListPlaceholder: View {
     var changeFilters: (() -> Void)?
     
     var body: some View {
+        ZStack {
+            // Centers short messages, while long ones at large text sizes can grow and scroll.
+            Color.clear
+                .containerRelativeFrame(.vertical) { height, _ in height * 0.8 }
+            
+            message
+        }
+    }
+    
+    @ViewBuilder private var message: some View {
         if viewModel.isWaitingForMatchups {
             ProgressView("Loading matchups")
         } else if let error = viewModel.error, viewModel.matchups.isEmpty {

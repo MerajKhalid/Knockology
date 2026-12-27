@@ -15,8 +15,11 @@ struct FilterView: View {
                         .condensedFont(size: 28, relativeTo: .title)
                         .accessibilityAddTraits(.isHeader)
                     Spacer()
-                    Button("Reset", action: viewModel.resetFilters)
-                        .frame(minWidth: 44, minHeight: 44)
+                    Button(action: viewModel.resetFilters) {
+                        Text("Reset")
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(.rect)
+                    }
                 }
                 
                 ForEach(MatchupListViewModel.SortOption.allCases, id: \.self) { option in
