@@ -10,15 +10,15 @@ final class MatchupListViewModel {
     private let settings: AppSettings
     /// Nil until the user picks a minimum in Filters.
     private var chosenMinAtBats: Int?
-    var selectedFavorability: MatchupScore.Favorability?
+    private(set) var levels = Set(MatchupScore.Favorability.allCases)
     var sortBy = SortOption.score
     
     enum SortOption: String, CaseIterable {
         case score = "Score"
-        case battingAverage = "Batting Average"
-        case recentForm = "Recent Form"
+        case battingAverage = "Batting average"
+        case recentForm = "Recent form"
         case pitcherERA = "Pitcher ERA"
-        case historicalAverage = "Historical vs Pitcher"
+        case historicalAverage = "History vs pitcher"
     }
     
     init(dataManager: DataManager, settings: AppSettings = AppSettings()) {
@@ -36,12 +36,18 @@ final class MatchupListViewModel {
     var error: Error? { dataManager.error }
     var lastUpdated: Date? { dataManager.lastUpdated }
     var isShowingSampleData: Bool { dataManager.isShowingSampleData }
+    /// The day the matchups on screen belong to, or the day about to load.
+    var day: Date { dataManager.shownDay ?? GameDay.current }
+    /// True until the first load finishes or fails.
+    var isWaitingForMatchups: Bool {
+        matchups.isEmpty && (isLoading || (lastUpdated == nil && error == nil))
+    }
     
     /// Filters and sorts every time it is read, so read it once per view update.
     var filteredMatchups: [Matchup] {
         let filtered = matchups.filter { matchup in
             matchup.historicalStats.atBats >= minAtBats
-                && (selectedFavorability == nil || matchup.calculatedScore.favorability == selectedFavorability)
+                && levels.contains(matchup.calculatedScore.favorability)
         }
         
         return switch sortBy {
@@ -52,16 +58,21 @@ final class MatchupListViewModel {
         case .recentForm:
             filtered.sorted { $0.recentPerformance.average > $1.recentPerformance.average }
         case .pitcherERA:
-            // A lower ERA means a better pitcher. Pitchers without one go last.
-            filtered.sorted { ($0.pitcher.era ?? .infinity) < ($1.pitcher.era ?? .infinity) }
+            // A higher ERA is better for the batter. Pitchers without one go last.
+            filtered.sorted { ($0.pitcher.era ?? -1) > ($1.pitcher.era ?? -1) }
         case .historicalAverage:
             filtered.sorted { $0.historicalStats.battingAverage > $1.historicalStats.battingAverage }
         }
     }
     
+    /// Shows or hides one matchup level.
+    func toggle(_ level: MatchupScore.Favorability) {
+        levels.formSymmetricDifference([level])
+    }
+    
     func resetFilters() {
         chosenMinAtBats = nil
-        selectedFavorability = nil
+        levels = Set(MatchupScore.Favorability.allCases)
         sortBy = .score
     }
 }

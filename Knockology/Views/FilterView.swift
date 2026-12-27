@@ -4,53 +4,60 @@ import SwiftUI
 struct FilterView: View {
     @Bindable var viewModel: MatchupListViewModel
     @Environment(\.dismiss) private var dismiss
+    @State private var optionsHeight = 0.0
+    @State private var buttonHeight = 0.0
     
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    LabeledContent("Matchups available", value: viewModel.matchups.count, format: .number)
-                    LabeledContent("Matching your filters", value: viewModel.filteredMatchups.count, format: .number)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    Text("Sort and filter")
+                        .condensedFont(size: 28, relativeTo: .title)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    Button("Reset", action: viewModel.resetFilters)
+                        .frame(minWidth: 44, minHeight: 44)
                 }
                 
-                Section("Minimum At-Bats") {
-                    Stepper("Min AB: \(viewModel.minAtBats)", value: $viewModel.minAtBats, in: 0...50, step: 1)
+                ForEach(MatchupListViewModel.SortOption.allCases, id: \.self) { option in
+                    SortOptionRow(option: option, selection: $viewModel.sortBy)
                 }
                 
-                Section("Favorability Filter") {
-                    Picker("Favorability", selection: $viewModel.selectedFavorability) {
-                        Text("All").tag(MatchupScore.Favorability?.none)
-                        ForEach(MatchupScore.Favorability.allCases, id: \.self) { favorability in
-                            Text(favorability.rawValue).tag(favorability as MatchupScore.Favorability?)
-                        }
-                    }
-                    .pickerStyle(.menu)
-                }
+                Stepper(minAtBatsText, value: $viewModel.minAtBats, in: 0...50)
+                    .padding(.vertical, 14)
                 
-                Section("Sort By") {
-                    Picker("Sort By", selection: $viewModel.sortBy) {
-                        ForEach(MatchupListViewModel.SortOption.allCases, id: \.self) { option in
-                            Text(option.rawValue).tag(option)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                }
+                LevelPicker(selected: viewModel.levels, toggle: viewModel.toggle)
             }
-            .navigationTitle("Filters")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
-                        dismiss()
-                    }
-                }
-                
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Reset") {
-                        viewModel.resetFilters()
-                    }
-                }
+            .padding(.horizontal, AppStyle.margin)
+            .padding(.top, 20)
+            .onGeometryChange(for: Double.self) { $0.size.height } action: { optionsHeight = $0 }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Button("Show \(viewModel.filteredMatchups.count) of \(viewModel.matchups.count) matchups") {
+                dismiss()
             }
+            .buttonStyle(.primary)
+            .padding(.horizontal, AppStyle.margin)
+            .padding(.vertical, 16)
+            .background(.appBackground)
+            .onGeometryChange(for: Double.self) { $0.size.height } action: { buttonHeight = $0 }
+        }
+        .presentationDetents([.height(max(optionsHeight + buttonHeight, 200))])
+        .presentationBackground(.appBackground)
+    }
+    
+    private var minAtBatsText: String {
+        switch viewModel.minAtBats {
+        case 0: "Any number of at-bats"
+        case 1: "At least 1 at-bat"
+        case let count: "At least \(count) at-bats"
         }
     }
+}
+
+#Preview {
+    let dataManager = DataManager(alwaysUseSampleData: true)
+    dataManager.loadIfNeeded()
+    return FilterView(viewModel: MatchupListViewModel(dataManager: dataManager))
 }

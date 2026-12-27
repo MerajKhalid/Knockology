@@ -19,7 +19,7 @@ final class DataManager {
     private let alwaysUseSampleData: Bool
     private let today: () -> Date
     /// The game day the matchups on screen belong to.
-    @ObservationIgnored private var shownDay: Date?
+    private(set) var shownDay: Date?
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     
     /// Pass `alwaysUseSampleData: true` in previews and tests to avoid all network requests.

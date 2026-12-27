@@ -13,6 +13,8 @@ struct ScreenHeader<Accessory: View>: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(.screenTitle)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                         // The font has one weight; hard shadows thicken it slightly.
                         .shadow(color: .primary, radius: 0, x: 0.6)
                         .shadow(color: .primary, radius: 0, y: 0.6)
@@ -38,6 +40,8 @@ struct ScreenHeader<Accessory: View>: View {
             }
             .accessibilityHidden(true)
         }
+        // The header stays on screen, so at the largest text sizes it must leave room for content.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 }
 

@@ -13,6 +13,17 @@ struct MatchupScore: Codable, Hashable {
         case unfavorable = "Unfavorable"
         case veryUnfavorable = "Very Unfavorable"
         
+        /// How the level is written on screen. Raw values are saved with matchups, so they can't change.
+        var label: String {
+            switch self {
+            case .veryFavorable: "Very favorable"
+            case .favorable: "Favorable"
+            case .neutral: "Neutral"
+            case .unfavorable: "Unfavorable"
+            case .veryUnfavorable: "Very unfavorable"
+            }
+        }
+        
         var color: String {
             switch self {
             case .veryFavorable: return "green"

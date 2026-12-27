@@ -22,7 +22,7 @@ final class SampleDataUITests: XCTestCase {
         setSampleData(true, in: app)
         app.tabBars.buttons["Matchups"].tap()
         XCTAssertTrue(banner.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Sample Marcus Bell"].firstMatch.exists)
+        XCTAssertTrue(matchupRow("Sample Marcus Bell", in: app).exists)
 
         app.tabBars.buttons["Stats"].tap()
         XCTAssertTrue(banner.waitForExistence(timeout: 5))
@@ -30,7 +30,7 @@ final class SampleDataUITests: XCTestCase {
         setSampleData(false, in: app)
         app.tabBars.buttons["Matchups"].tap()
         XCTAssertTrue(banner.waitForNonExistence(timeout: 5))
-        XCTAssertFalse(app.staticTexts["Sample Marcus Bell"].firstMatch.exists)
+        XCTAssertFalse(matchupRow("Sample Marcus Bell", in: app).exists)
     }
 
     @MainActor
@@ -45,9 +45,12 @@ final class SampleDataUITests: XCTestCase {
             prompt.buttons.element(boundBy: 0).tap()
         }
 
-        XCTAssertTrue(app.staticTexts["Only 6 at-bats"].waitForExistence(timeout: 5))
+        let row = matchupRow("Sample Faces Missing ERA", in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.label.contains("only 6 at-bats"), row.label)
+        XCTAssertEqual(row.value as? String, "Neutral")
         attachScreenshot(named: "list")
-        app.staticTexts["Sample Faces Missing ERA"].firstMatch.tap()
+        row.tap()
         let detail = app.staticTexts["Only 6 at-bats against this pitcher. History is half the score, so treat it with caution."]
         XCTAssertTrue(detail.waitForExistence(timeout: 5))
         attachScreenshot(named: "detail")
@@ -68,18 +71,34 @@ final class SampleDataUITests: XCTestCase {
             prompt.buttons.element(boundBy: 0).tap()
         }
 
-        app.buttons["Filters"].tap()
+        app.buttons["Sort and filter"].tap()
         // Sample data has 9 matchups; the default 5 at-bat minimum hides the 3 with less history.
-        XCTAssertTrue(app.staticTexts["Matchups available, 9"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Matching your filters, 6"].exists)
+        XCTAssertTrue(app.buttons["Show 6 of 9 matchups"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "filters")
 
         // Raising the minimum to 7 also hides the 6 at-bat matchup, while the total stays the same.
         let increment = app.steppers.firstMatch.buttons.element(boundBy: 1)
         increment.tap()
         increment.tap()
-        XCTAssertTrue(app.staticTexts["Matching your filters, 5"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Matchups available, 9"].exists)
-        attachScreenshot(named: "filters")
+        XCTAssertTrue(app.buttons["Show 5 of 9 matchups"].waitForExistence(timeout: 5))
+
+        // Hiding every level leaves nothing, and the empty list leads back to the filters.
+        for level in ["Very unfavorable", "Unfavorable", "Neutral", "Favorable", "Very favorable"] {
+            app.buttons[level].tap()
+        }
+        attachScreenshot(named: "filters-none")
+        app.buttons["Show 0 of 9 matchups"].tap()
+        XCTAssertTrue(app.staticTexts["Nothing fits your filters"].waitForExistence(timeout: 5))
+        attachScreenshot(named: "empty")
+        app.buttons["Change filters"].tap()
+        app.buttons["Reset"].tap()
+        app.buttons["Show 6 of 9 matchups"].tap()
+        XCTAssertTrue(matchupRow("Sample Marcus Bell", in: app).waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    private func matchupRow(_ batter: String, in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", batter)).firstMatch
     }
 
     @MainActor

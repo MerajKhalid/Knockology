@@ -2,17 +2,27 @@
 import SwiftUI
 
 struct EmptyStateView: View {
+    let title: LocalizedStringKey
+    let message: LocalizedStringKey
+    var actionTitle: LocalizedStringKey?
+    var action: () -> Void = {}
+    
     var body: some View {
         ContentUnavailableView {
-            Label("No Matchups Found", systemImage: "baseball")
+            Label(title, systemImage: "baseball")
         } description: {
-            Text("Try adjusting your filters or check back later for today's games.")
+            Text(message)
                 .font(.callout)
                 .foregroundStyle(.secondaryText)
+        } actions: {
+            if let actionTitle {
+                Button(actionTitle, action: action)
+                    .buttonStyle(.primary)
+            }
         }
     }
 }
 
 #Preview {
-    EmptyStateView()
+    EmptyStateView(title: "Nothing fits your filters", message: "Try fewer at-bats.", actionTitle: "Change filters")
 }

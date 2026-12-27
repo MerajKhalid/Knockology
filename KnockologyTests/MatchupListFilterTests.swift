@@ -24,15 +24,36 @@ struct MatchupListFilterTests {
         #expect(names(viewModel).count == 2)
     }
 
-    @Test func filtersByFavorability() {
+    @Test func filtersByAnyMixOfLevels() {
         let viewModel = viewModel([
             Fixtures.matchup(name: "Good", favorability: .favorable),
+            Fixtures.matchup(name: "Middle", favorability: .neutral),
             Fixtures.matchup(name: "Bad", favorability: .unfavorable)
         ])
-        viewModel.selectedFavorability = .favorable
+        #expect(names(viewModel).count == 3)
+        viewModel.toggle(.unfavorable)
+        #expect(Set(names(viewModel)) == ["Good", "Middle"])
+        viewModel.toggle(.neutral)
         #expect(names(viewModel) == ["Good"])
-        viewModel.selectedFavorability = nil
-        #expect(names(viewModel).count == 2)
+        viewModel.toggle(.neutral)
+        #expect(Set(names(viewModel)) == ["Good", "Middle"])
+        viewModel.resetFilters()
+        #expect(names(viewModel).count == 3)
+    }
+
+    @Test func averagesDropTheLeadingZero() {
+        #expect(0.318.averageText == ".318")
+        #expect(0.0.averageText == ".000")
+        #expect(1.04.averageText == "1.040")
+    }
+
+    @Test func waitsForMatchupsOnlyUntilTheFirstLoad() {
+        let viewModel = MatchupListViewModel(dataManager: DataManager(alwaysUseSampleData: true))
+        #expect(viewModel.isWaitingForMatchups)
+        viewModel.dataManager.loadIfNeeded()
+        #expect(!viewModel.isWaitingForMatchups)
+        viewModel.dataManager.matchups = []
+        #expect(!viewModel.isWaitingForMatchups)
     }
 
     @Test func sortsBestForBatterFirst() {
@@ -49,13 +70,13 @@ struct MatchupListFilterTests {
         viewModel.sortBy = .historicalAverage
         #expect(names(viewModel) == ["B", "C", "A"])
         viewModel.sortBy = .pitcherERA
-        #expect(names(viewModel) == ["C", "B", "A"])
+        #expect(names(viewModel) == ["A", "B", "C"])
     }
 
     @Test func pitchersWithoutERASortLast() {
         let viewModel = viewModel([
             Fixtures.matchup(name: "Missing", era: nil),
-            Fixtures.matchup(name: "Known", era: 6)
+            Fixtures.matchup(name: "Known", era: 0)
         ])
         viewModel.sortBy = .pitcherERA
         #expect(names(viewModel) == ["Known", "Missing"])

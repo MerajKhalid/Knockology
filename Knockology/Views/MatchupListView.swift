@@ -3,50 +3,62 @@ import SwiftUI
 
 struct MatchupListView: View {
     let viewModel: MatchupListViewModel
+    @State private var isShowingFilters = false
     
     var body: some View {
-        VStack {
-            if viewModel.isShowingSampleData {
-                SampleDataBanner()
-                    .padding(.horizontal)
+        let matchups = viewModel.filteredMatchups
+        
+        VStack(spacing: 0) {
+            ScreenHeader(
+                title: "Matchups",
+                subtitle: Text(viewModel.day, format: .dateTime.weekday(.wide).month(.wide).day())
+            ) {
+                Button("Sort and filter", systemImage: "line.3.horizontal.decrease", action: showFilters)
+                    .buttonStyle(.roundIcon)
             }
             
-            if viewModel.error != nil, !viewModel.matchups.isEmpty {
-                RefreshFailedNotice(lastUpdated: viewModel.lastUpdated)
-                    .padding(.horizontal)
-            }
-            
-            // Main content
-            Group {
-                let matchups = viewModel.filteredMatchups
-                
-                if viewModel.isLoading, viewModel.matchups.isEmpty {
-                    ProgressView("Loading matchups...")
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else if let error = viewModel.error, viewModel.matchups.isEmpty {
-                    ErrorView(error: error) {
-                        viewModel.dataManager.loadTodaysMatchups()
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    if viewModel.isShowingSampleData {
+                        SampleDataBanner()
+                            .padding(.horizontal, AppStyle.margin)
                     }
-                } else if matchups.isEmpty {
-                    EmptyStateView()
-                } else {
-                    list(of: matchups)
+                    
+                    if viewModel.error != nil, !viewModel.matchups.isEmpty {
+                        RefreshFailedNotice(lastUpdated: viewModel.lastUpdated)
+                            .padding(.horizontal, AppStyle.margin)
+                    }
+                    
+                    ForEach(matchups) { matchup in
+                        NavigationLink(value: matchup) {
+                            MatchupRow(matchup: matchup)
+                        }
+                        .buttonStyle(.row)
+                    }
+                    
+                    // Inside the scroll view so pulling to refresh works on the messages too.
+                    if matchups.isEmpty {
+                        MatchupListPlaceholder(viewModel: viewModel, changeFilters: showFilters)
+                            .containerRelativeFrame(.vertical) { height, _ in height * 0.8 }
+                    }
                 }
             }
+            .scrollBounceBehavior(.always)
+            .refreshable {
+                await viewModel.dataManager.refresh()
+            }
+        }
+        .background(.appBackground)
+        // Hidden here, but the title still names the back button on the next screen.
+        .navigationTitle("Matchups")
+        .toolbarVisibility(.hidden, for: .navigationBar)
+        .sheet(isPresented: $isShowingFilters) {
+            FilterView(viewModel: viewModel)
         }
     }
     
-    private func list(of matchups: [Matchup]) -> some View {
-        List(matchups) { matchup in
-            NavigationLink(value: matchup) {
-                MatchupRowView(matchup: matchup)
-            }
-            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-        }
-        .listStyle(.plain)
-        .refreshable {
-            await viewModel.dataManager.refresh()
-        }
+    private func showFilters() {
+        isShowingFilters = true
     }
 }
 
