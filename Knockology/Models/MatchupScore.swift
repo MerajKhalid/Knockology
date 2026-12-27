@@ -23,16 +23,6 @@ struct MatchupScore: Codable, Hashable {
             case .veryUnfavorable: "Very unfavorable"
             }
         }
-        
-        var color: String {
-            switch self {
-            case .veryFavorable: return "green"
-            case .favorable: return "lightGreen"
-            case .neutral: return "yellow"
-            case .unfavorable: return "orange"
-            case .veryUnfavorable: return "red"
-            }
-        }
     }
 }
 

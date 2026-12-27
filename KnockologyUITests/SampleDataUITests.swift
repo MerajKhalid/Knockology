@@ -91,6 +91,34 @@ final class SampleDataUITests: XCTestCase {
     }
 
     @MainActor
+    func testStatsBarsOpenTheMatchup() throws {
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["-useSampleData", "YES"]
+        app.launch()
+
+        let prompt = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        if prompt.waitForExistence(timeout: 3) {
+            prompt.buttons.element(boundBy: 0).tap()
+        }
+
+        app.tabBars.buttons["Stats"].tap()
+        XCTAssertTrue(app.staticTexts["Top 5"].waitForExistence(timeout: 5))
+        let bars = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS 'Score '"))
+        XCTAssertEqual(bars.count, 5)
+        let best = bars.firstMatch
+        XCTAssertTrue(best.label.contains("Sample Marcus Bell"), best.label)
+        XCTAssertEqual(best.value as? String, "Very favorable")
+        attachScreenshot(named: "stats")
+        best.tap()
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Head to head'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        attachScreenshot(named: "stats-detail")
+        app.navigationBars.buttons["Top 5"].tap()
+        XCTAssertTrue(best.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testFiltersShowAvailableAndMatchingCounts() throws {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()

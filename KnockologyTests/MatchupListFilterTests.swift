@@ -88,13 +88,9 @@ struct MatchupListFilterTests {
         #expect(names(viewModel) == ["Known", "Missing"])
     }
 
-    @Test func summaryUsesFilteredMatchups() {
-        let viewModel = viewModel([
-            Fixtures.matchup(name: "A", score: 80, favorability: .veryFavorable),
-            Fixtures.matchup(name: "B", score: 60, favorability: .neutral),
-            Fixtures.matchup(name: "Hidden", score: 0, historyAtBats: 0)
-        ])
-        #expect(viewModel.filteredMatchups.averageScore == 70)
-        #expect(viewModel.filteredMatchups.favorableCount == 1)
+    @Test func topMatchupsAreTheFiveBestWithEnoughHistory() {
+        let shown = [50.0, 90, 60, 80, 70, 40].map { Fixtures.matchup(name: "\(Int($0))", score: $0) }
+        let viewModel = viewModel(shown + [Fixtures.matchup(name: "Hidden", score: 100, historyAtBats: 0)])
+        #expect(viewModel.topMatchups.map(\.batter.name) == ["90", "80", "70", "60", "50"])
     }
 }

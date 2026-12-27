@@ -19,15 +19,7 @@ struct MatchupListView: View {
             
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    if viewModel.isShowingSampleData {
-                        SampleDataBanner()
-                            .padding(.horizontal, AppStyle.margin)
-                    }
-                    
-                    if viewModel.error != nil, !viewModel.matchups.isEmpty {
-                        RefreshFailedNotice(lastUpdated: viewModel.lastUpdated)
-                            .padding(.horizontal, AppStyle.margin)
-                    }
+                    MatchupNotices(viewModel: viewModel)
                     
                     ForEach(matchups) { matchup in
                         NavigationLink(value: matchup) {

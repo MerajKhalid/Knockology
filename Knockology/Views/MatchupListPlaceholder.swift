@@ -4,7 +4,8 @@ import SwiftUI
 /// Fills the list when it has no rows: loading, failed, no games, or everything filtered out.
 struct MatchupListPlaceholder: View {
     let viewModel: MatchupListViewModel
-    let changeFilters: () -> Void
+    /// Nil on screens without their own filters.
+    var changeFilters: (() -> Void)?
     
     var body: some View {
         if viewModel.isWaitingForMatchups {
@@ -16,12 +17,17 @@ struct MatchupListPlaceholder: View {
                 title: "No matchups today",
                 message: "Matchups appear once today's starting pitchers are announced. Pull down to check again."
             )
-        } else {
+        } else if let changeFilters {
             EmptyStateView(
                 title: "Nothing fits your filters",
                 message: "Try fewer at-bats or more matchup levels.",
                 actionTitle: "Change filters",
                 action: changeFilters
+            )
+        } else {
+            EmptyStateView(
+                title: "Not enough at-bats",
+                message: "No batter has enough at-bats against today's pitcher. You can lower the minimum in Settings."
             )
         }
     }

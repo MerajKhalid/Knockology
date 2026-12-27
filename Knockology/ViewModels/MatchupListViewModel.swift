@@ -65,6 +65,9 @@ final class MatchupListViewModel {
         }
     }
     
+    /// The first five matchups after filtering and sorting.
+    var topMatchups: [Matchup] { Array(filteredMatchups.prefix(5)) }
+    
     /// Shows or hides one matchup level.
     func toggle(_ level: MatchupScore.Favorability) {
         levels.formSymmetricDifference([level])
@@ -74,15 +77,5 @@ final class MatchupListViewModel {
         chosenMinAtBats = nil
         levels = Set(MatchupScore.Favorability.allCases)
         sortBy = .score
-    }
-}
-
-extension [Matchup] {
-    var favorableCount: Int {
-        count { [.favorable, .veryFavorable].contains($0.calculatedScore.favorability) }
-    }
-    
-    var averageScore: Double {
-        isEmpty ? 0 : reduce(0) { $0 + $1.calculatedScore.overallScore } / Double(count)
     }
 }
