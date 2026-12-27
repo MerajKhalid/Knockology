@@ -114,8 +114,9 @@ struct MatchupBuilder {
     }
     
     private func recentPerformance(of batter: BatterInfo) -> RecentPerformance {
+        // The API lists games oldest first.
         let games = batter.splits(.gameLog)
-            .prefix(AppConstants.recentGameCount)
+            .suffix(AppConstants.recentGameCount)
             .map { GamePerformance(atBats: $0.stat.atBats, hits: $0.stat.hits) }
         let atBats = games.reduce(0) { $0 + $1.atBats }
         let hits = games.reduce(0) { $0 + $1.hits }
