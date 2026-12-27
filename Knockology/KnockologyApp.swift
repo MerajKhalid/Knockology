@@ -20,6 +20,9 @@ struct KnockologyApp: App {
     var body: some Scene {
         WindowGroup {
             MainTabView(dataManager: dataManager, settings: settings, notifications: notifications)
+                .overlay {
+                    SplashView()
+                }
                 .task {
                     await notifications.keepExistingDailyAlert()
                 }
