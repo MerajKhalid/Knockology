@@ -171,7 +171,7 @@ final class SampleDataUITests: XCTestCase {
     @MainActor
     private func setSampleData(_ isOn: Bool, in app: XCUIApplication) {
         app.tabBars.buttons["Settings"].tap()
-        let toggle = app.switches["Use Sample Data"].firstMatch
+        let toggle = app.switches["Use sample data"].firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         let wanted = isOn ? "1" : "0"
         if toggle.value as? String != wanted {

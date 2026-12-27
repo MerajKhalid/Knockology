@@ -21,9 +21,14 @@ final class NotificationManager {
     }
     
     /// Earlier versions scheduled the daily alert without saving the switch. Shows it as on, so it can be turned off.
+    /// Also schedules it again, because a repeating alert keeps the wording it was created with.
     func keepExistingDailyAlert() async {
-        guard !settings.hasChosenAlerts, await scheduler.pendingIdentifiers().contains(Self.dailyIdentifier) else { return }
-        settings.alertsEnabled = true
+        guard await scheduler.pendingIdentifiers().contains(Self.dailyIdentifier) else { return }
+        if !settings.hasChosenAlerts {
+            settings.alertsEnabled = true
+        }
+        guard settings.alertsEnabled else { return }
+        scheduleDailyAlert()
     }
     
     /// Call after the alerts switch changes. Asks for permission when it's turned on.
@@ -69,8 +74,8 @@ final class NotificationManager {
     
     private func scheduleDailyAlert() {
         let content = UNMutableNotificationContent()
-        content.title = "Daily Batting Matchups"
-        content.body = "Check out today's best betting opportunities!"
+        content.title = "Today's matchups"
+        content.body = "See which batters have the best matchups today."
         content.sound = .default
         content.badge = 1
         

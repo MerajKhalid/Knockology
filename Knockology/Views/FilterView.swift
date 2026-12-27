@@ -23,7 +23,7 @@ struct FilterView: View {
                     SortOptionRow(option: option, selection: $viewModel.sortBy)
                 }
                 
-                Stepper(minAtBatsText, value: $viewModel.minAtBats, in: 0...50)
+                Stepper(viewModel.minAtBats.atBatsMinimumText, value: $viewModel.minAtBats, in: 0...50)
                     .padding(.vertical, 14)
                 
                 LevelPicker(selected: viewModel.levels, toggle: viewModel.toggle)
@@ -45,14 +45,6 @@ struct FilterView: View {
         }
         .presentationDetents([.height(max(optionsHeight + buttonHeight, 200))])
         .presentationBackground(.appBackground)
-    }
-    
-    private var minAtBatsText: String {
-        switch viewModel.minAtBats {
-        case 0: "Any number of at-bats"
-        case 1: "At least 1 at-bat"
-        case let count: "At least \(count) at-bats"
-        }
     }
 }
 

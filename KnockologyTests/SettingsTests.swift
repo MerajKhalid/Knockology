@@ -115,6 +115,15 @@ struct SettingsTests {
         #expect(settings.alertsEnabled)
     }
 
+    @Test func existingDailyAlertGetsTheCurrentWording() async throws {
+        settings.alertsEnabled = true
+        scheduler.add(UNNotificationRequest(identifier: NotificationManager.dailyIdentifier, content: UNNotificationContent(), trigger: nil))
+        await notifications.keepExistingDailyAlert()
+        let request = try #require(scheduler.pending[NotificationManager.dailyIdentifier])
+        #expect(request.content.title == "Today's matchups")
+        #expect(request.trigger is UNCalendarNotificationTrigger)
+    }
+
     // MARK: - High score alert
 
     private let matchups = [
