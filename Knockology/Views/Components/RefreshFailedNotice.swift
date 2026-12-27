@@ -6,20 +6,15 @@ struct RefreshFailedNotice: View {
     let lastUpdated: Date?
     
     var body: some View {
-        Label {
-            if let lastUpdated {
-                Text("Couldn't refresh. Showing matchups from \(lastUpdated, format: .dateTime.hour().minute()).")
-            } else {
-                Text("Couldn't refresh.")
-            }
-        } icon: {
-            Image(systemName: "wifi.exclamationmark")
+        Notice(message: message, systemImage: "wifi.exclamationmark")
+    }
+    
+    private var message: Text {
+        if let lastUpdated {
+            Text("Couldn't refresh. Showing matchups from \(lastUpdated, format: .dateTime.hour().minute()).")
+        } else {
+            Text("Couldn't refresh.")
         }
-        .font(.subheadline)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity)
-        .background(.orange.opacity(0.2), in: .rect(cornerRadius: 12))
     }
 }
 

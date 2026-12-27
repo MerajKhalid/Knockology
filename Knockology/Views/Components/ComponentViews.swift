@@ -191,56 +191,6 @@ struct ScoreComponentRow: View {
     }
 }
 
-// MARK: - ErrorView
-struct ErrorView: View {
-    let error: Error
-    let retry: () -> Void
-    
-    var body: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "exclamationmark.triangle")
-                .font(.largeTitle)
-                .foregroundStyle(.orange)
-            
-            Text("Something went wrong")
-                .font(.headline)
-            
-            Text(error.localizedDescription)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal)
-            
-            Button("Try Again") {
-                retry()
-            }
-            .buttonStyle(.borderedProminent)
-        }
-        .padding()
-    }
-}
-
-// MARK: - EmptyStateView
-struct EmptyStateView: View {
-    var body: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "baseball")
-                .font(.system(size: 60))
-                .foregroundStyle(.secondary)
-            
-            Text("No Matchups Found")
-                .font(.headline)
-            
-            Text("Try adjusting your filters or check back later for today's games.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal)
-        }
-        .padding()
-    }
-}
-
 // MARK: - StatCard
 struct StatCard: View {
     let title: String
